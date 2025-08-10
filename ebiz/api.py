@@ -1,17 +1,26 @@
 from typing import Literal, Optional
+from django.db.models import Prefetch
 from ninja import FilterSchema, ModelSchema, Router, Schema
-from ninja.pagination import paginate
-from ninja.params import Query
-from ninja_extra.ordering import ordering, Ordering
+
+# from ninja.pagination import paginate
+# from ninja.params import Query
+# from ninja_extra.ordering import ordering, Ordering
 from pydantic_extra_types.phone_numbers import PhoneNumber
 
-from ebiz.models import Profile
+from ebiz.models import Profile, ProfileLink
 
 
 profiles_router = Router(tags=["Profiles"])
 
 
-class PublicProfileSchema(ModelSchema):
+class ProfileLinkSchema(ModelSchema):
+    class Meta:
+        model = ProfileLink
+        fields = ["id", "name", "url", "order"]
+
+
+class ProfileSchema(ModelSchema):
+    links: list[ProfileLinkSchema] = []
     phone_fmt: str
     phone_raw: PhoneNumber
 
@@ -25,6 +34,8 @@ class PublicProfileSchema(ModelSchema):
             "job_title",
             "email",
             "picture",
+            "location",
+            "bio",
         ]
 
 
@@ -39,7 +50,7 @@ class ProfileFilterSchema(FilterSchema):
     state_abbrev: Optional[str] = None
 
 
-# @router.get("/", response=list[PublicProfileSchema])
+# @router.get("/", response=list[ProfileSchema])
 # @paginate
 # @ordering(
 #     Ordering,
@@ -55,9 +66,11 @@ class ProfileFilterSchema(FilterSchema):
 #     return profiles
 
 
-@profiles_router.get("/{slug}", response=PublicProfileSchema)
+@profiles_router.get("/{slug}", response={200: ProfileSchema, 404: Profile404Schema})
 async def get_profile(request, slug: str):
-    profiles = Profile.objects.filter(public=True)
+    links_prefetch = Prefetch("links", ProfileLink.objects.order_by("order"))
+
+    profiles = Profile.objects.filter(public=True).prefetch_related(links_prefetch)
 
     try:
         profile = await profiles.aget(slug=slug)

@@ -6,13 +6,12 @@ from bizzi.models import TimestampModel, UUIDModel
 from users.models import User
 
 
-class Profile(SoftDeleteObject, TimestampModel, UUIDModel):
+class Profile(SoftDeleteObject, TimestampModel, UUIDModel):  # pyright: ignore
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="profiles")
     slug = models.SlugField(unique=True, null=True, blank=True)
 
     public = models.BooleanField(default=True)
 
-    # TODO: add dynamic fields
     company = models.CharField(max_length=100, null=True, blank=True)
     name = models.CharField(max_length=100, null=True, blank=True)
     job_title = models.CharField(max_length=100, null=True, blank=True)
@@ -20,6 +19,10 @@ class Profile(SoftDeleteObject, TimestampModel, UUIDModel):
     phone = PhoneNumberField(null=True, blank=True)
     website = models.URLField(max_length=500, null=True, blank=True)
     picture = models.ImageField(null=True, blank=True, upload_to="profile_pictures")
+    bio = models.TextField(max_length=1000, null=True, blank=True)
+
+    # TODO: add improved address/geography support
+    location = models.CharField(max_length=100, null=True, blank=True)
 
     @property
     def phone_fmt(self) -> str:
@@ -28,3 +31,11 @@ class Profile(SoftDeleteObject, TimestampModel, UUIDModel):
     @property
     def phone_raw(self) -> str:
         return str(self.phone)
+
+
+class ProfileLink(SoftDeleteObject, TimestampModel, UUIDModel):  # pyright: ignore
+    profile = models.ForeignKey(Profile, on_delete=models.CASCADE, related_name="links")
+
+    name = models.CharField(max_length=100)
+    url = models.URLField(max_length=300)
+    order = models.PositiveSmallIntegerField(default=0)
