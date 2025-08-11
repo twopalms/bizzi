@@ -10,13 +10,13 @@ from pydantic_extra_types.phone_numbers import PhoneNumber
 from ebiz.models import Profile, ProfileLink
 
 
-profiles_router = Router(tags=["Profiles"])
+router = Router(tags=["Profiles"])
 
 
 class ProfileLinkSchema(ModelSchema):
     class Meta:
         model = ProfileLink
-        fields = ["id", "name", "url", "order"]
+        fields = ["name", "url"]
 
 
 class ProfileSchema(ModelSchema):
@@ -66,7 +66,7 @@ class ProfileFilterSchema(FilterSchema):
 #     return profiles
 
 
-@profiles_router.get("/{slug}", response={200: ProfileSchema, 404: Profile404Schema})
+@router.get("/{slug}", response={200: ProfileSchema, 404: Profile404Schema})
 async def get_profile(request, slug: str):
     links_prefetch = Prefetch("links", ProfileLink.objects.order_by("order"))
 

@@ -22,6 +22,22 @@ class UserManager(SoftDeleteManager, BaseUserManager):
         user.save(using=self._db)
         return user
 
+    async def acreate_user(self, email, password=None, **kwargs):
+        if not email:
+            raise ValueError("Users must have an email address")
+
+        user = self.model(email=self.normalize_email(email))
+        user.set_password(password)
+        await user.asave(using=self._db)
+        return user
+
+    async def acreate_superuser(self, email, password=None):
+        user = self.create_user(email, password=password)
+        user.is_staff = True
+        user.is_superuser = True
+        await user.save(using=self._db)
+        return user
+
 
 class User(SoftDeleteObject, TimestampModel, UUIDModel, AbstractBaseUser):  # pyright: ignore
     objects = UserManager()

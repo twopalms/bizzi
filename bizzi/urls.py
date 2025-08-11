@@ -22,7 +22,7 @@ from ninja import NinjaAPI, Redoc
 urlpatterns = []
 
 api = NinjaAPI(docs=Redoc())
-api.add_router("profiles/", "ebiz.api.profiles_router")
+api.add_router("profiles/", "ebiz.api.router")
 
 urlpatterns = [
     path("admin/", admin.site.urls),
