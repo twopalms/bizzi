@@ -32,6 +32,9 @@ class Profile(SoftDeleteObject, TimestampModel, UUIDModel):  # pyright: ignore
     def phone_raw(self) -> str:
         return str(self.phone)
 
+    class Meta:  # pyright: ignore
+        ordering = ["-created_at"]
+
 
 class ProfileLink(SoftDeleteObject, TimestampModel, UUIDModel):  # pyright: ignore
     profile = models.ForeignKey(Profile, on_delete=models.CASCADE, related_name="links")
