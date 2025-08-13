@@ -12,7 +12,7 @@ from users.models import User
 
 
 @pytest.fixture(autouse=True)
-def enable_db_access(db):
+def enable_db_access(transactional_db):
     """
     Prevent having to use pytest.mark.django_db on all of our tests
     """
@@ -25,12 +25,12 @@ def client():
 
 
 @pytest_asyncio.fixture
-async def user(transactional_db) -> User:
+async def user() -> User:
     return await User.objects.acreate_user(email="test@twopalms.io", password="pw")  # pyright: ignore
 
 
 @pytest_asyncio.fixture
-async def profile(user, transactional_db) -> Profile:
+async def profile(user) -> Profile:
     shrek_img = resources.files("ebiz.tests.fixtures").joinpath("shrek.webp")
 
     with shrek_img.open("rb") as f:
@@ -41,7 +41,7 @@ async def profile(user, transactional_db) -> Profile:
             slug="shrek-and-donkey",
             public=True,
             bio="This is my swamp",
-            email="shrek.donkey@farquaad.com",
+            email="shrek.donkey@twopalms.io",
             company="Farquaad Industries",
             name="Shrek & Donkey",
             job_title="Swamp Ogre",
@@ -54,7 +54,7 @@ async def profile(user, transactional_db) -> Profile:
 
 
 @pytest_asyncio.fixture
-async def profile_with_links(profile, transactional_db) -> Profile:
+async def profile_with_links(profile) -> Profile:
     l1 = ProfileLink(
         profile=profile,
         name="Wikipedia",
@@ -72,6 +72,22 @@ async def profile_with_links(profile, transactional_db) -> Profile:
     return profile
 
 
+@pytest_asyncio.fixture
+async def private_profile(user) -> Profile:
+    return await Profile.objects.acreate(
+        user=user,
+        slug="private-profile",
+        public=False,
+        bio="This is private",
+        email="private@test.com",
+        company="Private Co",
+        name="Private User",
+        job_title="Secret Agent",
+        phone=PhoneNumber.from_string("+13048675309"),
+        website="https://example.com",
+    )
+
+
 async def test_retrieve_profile(client, profile):
     resp = await client.get(f"/{profile.slug}")
 
@@ -79,10 +95,8 @@ async def test_retrieve_profile(client, profile):
     assert resp.json() == {
         "bio": "This is my swamp",
         "company": "Farquaad Industries",
-        "created_at": profile.created_at.isoformat(timespec="milliseconds").replace(
-            "+00:00", "Z"
-        ),
-        "email": "shrek.donkey@farquaad.com",
+        "created_at": profile.created_at.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+        "email": "shrek.donkey@twopalms.io",
         "job_title": "Swamp Ogre",
         "links": [],
         "location": None,
@@ -90,9 +104,8 @@ async def test_retrieve_profile(client, profile):
         "phone_fmt": "(304) 867-5309",
         "phone_raw": "tel:+1-304-867-5309",
         "picture": f"/{profile.picture.name}",
-        "updated_at": profile.updated_at.isoformat(timespec="milliseconds").replace(
-            "+00:00", "Z"
-        ),
+        "slug": "shrek-and-donkey",
+        "updated_at": profile.updated_at.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
     }
 
 
@@ -103,10 +116,10 @@ async def test_retrieve_profile_with_links(client, profile_with_links):
     assert resp.json() == {
         "bio": "This is my swamp",
         "company": "Farquaad Industries",
-        "created_at": profile_with_links.created_at.isoformat(
-            timespec="milliseconds"
-        ).replace("+00:00", "Z"),
-        "email": "shrek.donkey@farquaad.com",
+        "created_at": profile_with_links.created_at.isoformat(timespec="milliseconds").replace(
+            "+00:00", "Z"
+        ),
+        "email": "shrek.donkey@twopalms.io",
         "job_title": "Swamp Ogre",
         "links": [
             {
@@ -123,7 +136,86 @@ async def test_retrieve_profile_with_links(client, profile_with_links):
         "phone_fmt": "(304) 867-5309",
         "phone_raw": "tel:+1-304-867-5309",
         "picture": f"/{profile_with_links.picture.name}",
-        "updated_at": profile_with_links.updated_at.isoformat(
-            timespec="milliseconds"
-        ).replace("+00:00", "Z"),
+        "slug": "shrek-and-donkey",
+        "updated_at": profile_with_links.updated_at.isoformat(timespec="milliseconds").replace(
+            "+00:00", "Z"
+        ),
     }
+
+
+async def test_list_profiles(client, profile_with_links):
+    resp = await client.get("/")
+
+    assert resp.status_code == 200
+    assert resp.json() == {
+        "items": [
+            {
+                "bio": "This is my swamp",
+                "company": "Farquaad Industries",
+                "created_at": profile_with_links.created_at.isoformat(
+                    timespec="milliseconds"
+                ).replace("+00:00", "Z"),
+                "email": "shrek.donkey@twopalms.io",
+                "job_title": "Swamp Ogre",
+                "links": [
+                    {
+                        "name": "Wikipedia",
+                        "url": "https://en.wikipedia.org/wiki/Swamp",
+                    },
+                    {
+                        "name": "Wikipedia (other)",
+                        "url": "https://en.wikipedia.org/wiki/Dragon",
+                    },
+                ],
+                "location": None,
+                "name": "Shrek & Donkey",
+                "phone_fmt": "(304) 867-5309",
+                "phone_raw": "tel:+1-304-867-5309",
+                "picture": f"/{profile_with_links.picture.name}",
+                "slug": "shrek-and-donkey",
+                "updated_at": profile_with_links.updated_at.isoformat(
+                    timespec="milliseconds"
+                ).replace("+00:00", "Z"),
+            }
+        ],
+        "count": 1,
+    }
+
+
+async def test_list_profiles_only_public(client, profile, private_profile):
+    assert private_profile.public is False
+
+    resp = await client.get("/")
+
+    assert resp.status_code == 200
+    assert resp.json() == {
+        "items": [
+            {
+                "bio": "This is my swamp",
+                "company": "Farquaad Industries",
+                "created_at": profile.created_at.isoformat(timespec="milliseconds").replace(
+                    "+00:00", "Z"
+                ),
+                "email": "shrek.donkey@twopalms.io",
+                "job_title": "Swamp Ogre",
+                "links": [],
+                "location": None,
+                "name": "Shrek & Donkey",
+                "phone_fmt": "(304) 867-5309",
+                "phone_raw": "tel:+1-304-867-5309",
+                "picture": f"/{profile.picture.name}",
+                "slug": "shrek-and-donkey",
+                "updated_at": profile.updated_at.isoformat(timespec="milliseconds").replace(
+                    "+00:00", "Z"
+                ),
+            }
+        ],
+        "count": 1,
+    }
+
+
+async def test_list_profiles_empty(client):
+    resp = await client.get("/")
+
+    assert resp.status_code == 200
+    assert resp.json() == {"items": [], "count": 0}
