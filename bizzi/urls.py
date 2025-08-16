@@ -16,15 +16,17 @@ Including another URLconf
 """
 
 from django.contrib import admin
-from django.urls import path
+from django.urls import include, path
 from ninja import NinjaAPI, Redoc
 
 urlpatterns = []
 
-api = NinjaAPI(docs=Redoc())
+api = NinjaAPI(docs=Redoc(), docs_url="/docs/")
 api.add_router("profiles/", "ebiz.api.router")
 
 urlpatterns = [
+    path("accounts/", include("allauth.urls")),
+    path("auth/", include("allauth.headless.urls")),
     path("admin/", admin.site.urls),
     path("api/", api.urls),
 ]

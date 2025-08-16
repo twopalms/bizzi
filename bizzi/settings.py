@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 from pathlib import Path
 from sys import platform
 
+from corsheaders.defaults import default_headers
 from environs import env
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -21,7 +22,6 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = env.str("DJANGO_SECRET_KEY")
 
 AUTH_USER_MODEL = "users.User"
-DEBUG = True
 ENV = env.str("ENV")
 DEBUG = ENV != "production"
 
@@ -35,6 +35,11 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "allauth",
+    "allauth.account",
+    "allauth.headless",
+    "allauth.socialaccount",
+    "allauth.socialaccount.providers.google",
     "corsheaders",
     "softdelete",
     "phonenumber_field",
@@ -51,6 +56,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "allauth.account.middleware.AccountMiddleware",
 ]
 
 ROOT_URLCONF = "bizzi.urls"
@@ -58,7 +64,7 @@ ROOT_URLCONF = "bizzi.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        "DIRS": [BASE_DIR / "templates"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -68,6 +74,11 @@ TEMPLATES = [
             ],
         },
     },
+]
+
+AUTHENTICATION_BACKENDS = [
+    "django.contrib.auth.backends.ModelBackend",
+    "allauth.account.auth_backends.AuthenticationBackend",
 ]
 
 WSGI_APPLICATION = "bizzi.wsgi.application"
@@ -148,13 +159,87 @@ STORAGES = {
     },
 }
 
-# 3rd party apps/settings below
+# Frontend Configuration
+# ==================================================
+FRONTEND_URL = env.str("FRONTEND_URL")
+
+# CORS
 # ==================================================
 CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[])
 CORS_ALLOW_ALL_ORIGINS = env.bool("CORS_ALLOW_ALL_ORIGINS", default=False)
 CORS_ALLOW_CREDENTIALS = env.bool("CORS_ALLOW_CREDENTIALS", default=True)
 
+CORS_ALLOW_HEADERS = (
+    *default_headers,
+    "x-session-token",
+    "x-email-verification-key",
+    "x-password-reset-key",
+)
 
+# GDAL
+# ==================================================
 if platform == "darwin":
     GDAL_LIBRARY_PATH = env.path("GDAL_LIBRARY_PATH")
     GEOS_LIBRARY_PATH = env.path("GEOS_LIBRARY_PATH")
+
+# django-allauth
+# ==================================================
+# TODO: implement email verification
+ACCOUNT_EMAIL_VERIFICATION = "none"
+ACCOUNT_USER_MODEL_USERNAME_FIELD = "email"
+ACCOUNT_LOGIN_METHODS = ["email"]
+ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
+ACCOUNT_USER_MODEL_USERNAME_FIELD = None
+
+HEADLESS_ONLY = True
+HEADLESS_SERVE_SPECIFICATION = env.bool("HEADLESS_SERVE_SPECIFICATION", False)
+HEADLESS_ADAPTER = "bizzi.adapters.BizziHeadlessAdapter"
+
+# HEADLESS_FRONTEND_URLS = {
+#     "account_confirm_email": "https://app.project.org/account/verify-email/{key}",
+#     # Key placeholders are automatically populated. You are free to adjust this
+#     # to your own needs, e.g.
+#     #
+#     # "https://app.project.org/account/email/verify-email?token={key}",
+#     "account_reset_password": "https://app.project.org/account/password/reset",
+#     "account_reset_password_from_key": "https://app.project.org/account/password/reset/key/{key}",
+#     "account_signup": "https://app.project.org/account/signup",
+#     # Fallback in case the state containing the `next` URL is lost and the handshake
+#     # with the third-party provider fails.
+#     "socialaccount_login_error": "https://app.project.org/account/provider/callback",
+# }
+
+# HEADLESS_FRONTEND_URLS = {
+#     "account_confirm_email": f"{FRONTEND_URL}account/verify-email/{{key}}",
+#     "account_reset_password_from_key": f"{FRONTEND_URL}account/password/reset/key/{{key}}",
+#     "account_signup": f"{FRONTEND_URL}account/signup",
+# }
+
+LOGIN_REDIRECT_URL = env.str("LOGIN_REDIRECT_URL", "https://bizzi.page")
+SOCIALACCOUNT_PROVIDERS = {
+    "google": {
+        "EMAIL_AUTHENTICATION": True,
+        "APP": {
+            "client_id": env.str("GOOGLE_OAUTH_CLIENT_ID"),
+            "secret": env.str("GOOGLE_OAUTH_CLIENT_SECRET"),
+            "key": "",
+        },
+    }
+}
+
+# Postmark
+# ========================================================
+EMAIL_ENABLED = env.bool("EMAIL_ENABLED", False)
+
+if EMAIL_ENABLED:
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    EMAIL_HOST = env.dj_email_url("EMAIL_HOST")
+    EMAIL_HOST_USER = env("EMAIL_HOST_USER")
+    EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD")
+    EMAIL_PORT = env("EMAIL_PORT")
+    EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS")
+
+    DEFAULT_FROM_EMAIL = "accounts@twopalms.io"
+
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"

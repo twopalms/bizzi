@@ -1,3 +1,4 @@
+from autoslug import AutoSlugField
 from django.db import models
 from phonenumber_field.modelfields import PhoneNumberField
 from softdelete.models import SoftDeleteObject
@@ -8,7 +9,7 @@ from users.models import User
 
 class Profile(SoftDeleteObject, TimestampModel, UUIDModel):  # pyright: ignore
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="profiles")
-    slug = models.SlugField(unique=True, null=True, blank=True)
+    slug = AutoSlugField(populate_from="name", unique=True, editable=True)
 
     public = models.BooleanField(default=True)
 

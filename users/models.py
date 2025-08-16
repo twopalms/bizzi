@@ -10,6 +10,8 @@ class UserManager(SoftDeleteManager, BaseUserManager):
         if not email:
             raise ValueError("Users must have an email address")
 
+        breakpoint()
+
         user = self.model(email=self.normalize_email(email))
         user.set_password(password)
         user.save(using=self._db)
