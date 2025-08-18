@@ -11,7 +11,7 @@ class Profile(SoftDeleteObject, TimestampModel, UUIDModel):  # pyright: ignore
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="profiles")
     slug = AutoSlugField(populate_from="name", unique=True, editable=True)
 
-    public = models.BooleanField(default=True)
+    public = models.BooleanField(default=False)
 
     company = models.CharField(max_length=100, null=True, blank=True)
     name = models.CharField(max_length=100, null=True, blank=True)
