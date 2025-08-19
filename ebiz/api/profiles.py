@@ -1,7 +1,7 @@
 from typing import Literal, Optional
 
-from django.db.models import Q, Prefetch
 from allauth.headless.contrib.ninja.security import x_session_token_auth
+from django.db.models import Q, Prefetch
 from django.utils.functional import SimpleLazyObject
 from ninja import Field, FilterSchema, ModelSchema, Router, Schema
 from ninja.pagination import paginate
@@ -73,32 +73,40 @@ class ProfileFilterSchema(FilterSchema):
     user__uuid: Optional[UUID4] = Field(None, alias="user_id")
 
 
-def get_queryset(user: SimpleLazyObject):
-    links_prefetch = Prefetch("links", ProfileLink.objects.order_by("order"))
+def get_queryset(user: SimpleLazyObject, prefetch_links: bool = False):
+    q = Q(public=True)
 
     if user.is_authenticated:
-        q = Q(public=True) | Q(user=user)
-    else:
-        q = Q(public=True)
+        q |= Q(user=user)
 
-    return Profile.objects.filter(q).prefetch_related(links_prefetch)
+    qs = Profile.objects.filter(q)
+
+    if prefetch_links:
+        links_prefetch = Prefetch("links", ProfileLink.objects.order_by("order"))
+        qs = qs.prefetch_related(links_prefetch)
+
+    return qs
+
+
+async def get_object(request, **kwargs):
+    profiles = get_queryset(await request.auser(), prefetch_links=True)
+
+    try:
+        return await profiles.aget(**kwargs)
+    except Profile.DoesNotExist:
+        return 404, Profile404Schema(error="Profile not found")
 
 
 @router.get("/{slug}/", response={200: ReadProfileSchema, 404: Profile404Schema})
 async def get_profile(request, slug: str):
-    profiles = get_queryset(await request.auser())
-
-    try:
-        return await profiles.aget(slug=slug)
-    except Profile.DoesNotExist:
-        return 404, Profile404Schema(error="Profile not found")
+    return await get_object(request, slug=slug)
 
 
 @router.get("/", response=list[ReadProfileSchema])
 @paginate
 @ordering(Ordering, ordering_fields=["created_at", "updated_at", "name"])
 async def list_profiles(request, filters: ProfileFilterSchema = Query(...), **kwargs):
-    profiles = get_queryset(await request.auser())
+    profiles = get_queryset(await request.auser(), prefetch_links=True)
     profiles = filters.filter(profiles)
     return profiles
 

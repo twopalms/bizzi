@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from ebiz.models import Profile, ProfileLink
+from ebiz.models import Contact, Profile, ProfileLink
 
 
 class ProfileLinkInline(admin.TabularInline):
@@ -15,4 +15,13 @@ class ProfileAdmin(admin.ModelAdmin):
     list_display = ["user", "name", "email", "phone"]
     list_select_related = True
     ordering = ["-created_at"]
-    search_fields = ["name", "email", "user__name", "user__email", "phone"]
+    search_fields = ["name", "email", "phone", "user__name", "user__email"]
+
+
+@admin.register(Contact)
+class ContactAdmin(admin.ModelAdmin):
+    autocomplete_fields = ["profile"]
+    list_display = ["profile", "name", "email", "phone"]
+    list_select_related = True
+    ordering = ["-created_at"]
+    search_fields = ["name", "email", "phone", "job_title", "company", "message"]

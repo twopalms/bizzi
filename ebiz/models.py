@@ -7,7 +7,7 @@ from bizzi.models import TimestampModel, UUIDModel
 from users.models import User
 
 
-class Profile(SoftDeleteObject, TimestampModel, UUIDModel):  # pyright: ignore
+class Profile(SoftDeleteObject, TimestampModel, UUIDModel):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="profiles")
     slug = AutoSlugField(populate_from="name", unique=True, editable=True)
 
@@ -36,6 +36,9 @@ class Profile(SoftDeleteObject, TimestampModel, UUIDModel):  # pyright: ignore
     class Meta:  # pyright: ignore
         ordering = ["-created_at"]
 
+    def __str__(self):
+        return f"{self.name} / {self.company} [id: {self.pk}]"
+
 
 class ProfileLink(SoftDeleteObject, TimestampModel, UUIDModel):  # pyright: ignore
     profile = models.ForeignKey(Profile, on_delete=models.CASCADE, related_name="links")
@@ -43,3 +46,16 @@ class ProfileLink(SoftDeleteObject, TimestampModel, UUIDModel):  # pyright: igno
     name = models.CharField(max_length=100)
     url = models.URLField(max_length=300)
     order = models.PositiveSmallIntegerField(default=0)
+
+
+class Contact(SoftDeleteObject, TimestampModel, UUIDModel):  # pyright: ignore
+    profile = models.ForeignKey(Profile, on_delete=models.CASCADE, related_name="contacts")
+
+    name = models.CharField(max_length=100)
+    email = models.EmailField(max_length=100, null=True, blank=True)
+    phone = PhoneNumberField(null=True, blank=True)
+
+    job_title = models.CharField(max_length=100, null=True, blank=True)
+    company = models.CharField(max_length=100, null=True, blank=True)
+
+    message = models.TextField(max_length=500, null=True, blank=True)
