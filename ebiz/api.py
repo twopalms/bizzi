@@ -1,8 +1,6 @@
-from typing import Any, Literal, Optional, Self
-from django.db.models import Q, Prefetch
+from typing import Literal, Optional
 
-# TODO: use this for creating content on website
-# from allauth.headless.contrib.ninja.security import x_session_token_auth
+from django.db.models import Q, Prefetch
 from allauth.headless.contrib.ninja.security import x_session_token_auth
 from django.utils.functional import SimpleLazyObject
 from ninja import Field, FilterSchema, ModelSchema, Router, Schema
@@ -15,8 +13,6 @@ from pydantic_extra_types.phone_numbers import PhoneNumber
 
 from ebiz.models import Profile, ProfileLink
 
-
-# TODO: move request.user to async if we can test it.
 
 router = Router(tags=["Profiles"])
 
@@ -48,7 +44,7 @@ class NewProfileSchema(ModelSchema):
         ]
 
 
-class ProfileSchema(NewProfileSchema):
+class ReadProfileSchema(NewProfileSchema):
     links: list[ProfileLinkSchema] = []
 
 
@@ -88,9 +84,9 @@ def get_queryset(user: SimpleLazyObject):
     return Profile.objects.filter(q).prefetch_related(links_prefetch)
 
 
-@router.get("/{slug}/", response={200: ProfileSchema, 404: Profile404Schema})
+@router.get("/{slug}/", response={200: ReadProfileSchema, 404: Profile404Schema})
 async def get_profile(request, slug: str):
-    profiles = get_queryset(request.user)
+    profiles = get_queryset(await request.auser())
 
     try:
         return await profiles.aget(slug=slug)
@@ -98,19 +94,16 @@ async def get_profile(request, slug: str):
         return 404, Profile404Schema(error="Profile not found")
 
 
-@router.get("/", response=list[ProfileSchema])
+@router.get("/", response=list[ReadProfileSchema])
 @paginate
-@ordering(
-    Ordering,
-    ordering_fields=["created_at", "updated_at", "name"],
-)
+@ordering(Ordering, ordering_fields=["created_at", "updated_at", "name"])
 async def list_profiles(request, filters: ProfileFilterSchema = Query(...), **kwargs):
-    profiles = get_queryset(request.user)
+    profiles = get_queryset(await request.auser())
     profiles = filters.filter(profiles)
     return profiles
 
 
 @router.post("/", response={201: NewProfileSchema}, auth=[django_auth, x_session_token_auth])
 async def create_profile(request, profile: CreateProfileSchema):
-    user = request.user
+    user = await request.auser()
     return await Profile.objects.acreate(user=user, **profile.dict())

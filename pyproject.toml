@@ -36,8 +36,9 @@ package-mode = false
 [tool.poetry.group.dev.dependencies]
 django-stubs = "^5.2.2"
 pytest = "^8.4.1"
+pytest-xdist = "^3.8.0"
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "bizzi.settings"
-addopts = "--no-migrations --create-db --reuse-db"
+addopts = "--no-migrations --create-db --reuse-db -n 4"
 asyncio_mode = "auto"

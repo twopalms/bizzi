@@ -2,13 +2,11 @@ from importlib import resources
 
 from django.core.files.images import ImageFile
 
-from ninja.testing import TestAsyncClient
 from phonenumber_field.modelfields import PhoneNumber
 import pytest
 import pytest_asyncio
 
 from ebiz.models import Profile, ProfileLink
-from ebiz.api import router
 from users.models import User
 
 
@@ -18,11 +16,6 @@ def enable_db_access(transactional_db):
     Prevent having to use pytest.mark.django_db on all of our tests
     """
     pass
-
-
-@pytest.fixture
-def client():
-    return TestAsyncClient(router)
 
 
 @pytest_asyncio.fixture
@@ -89,8 +82,8 @@ async def private_profile(user) -> Profile:
     )
 
 
-async def test_retrieve_profile(client, profile):
-    resp = await client.get(f"/{profile.slug}/")
+async def test_retrieve_profile(async_client, profile):
+    resp = await async_client.get(f"/{profile.slug}/")
 
     assert resp.status_code == 200
     assert resp.json() == {
@@ -111,8 +104,8 @@ async def test_retrieve_profile(client, profile):
     }
 
 
-async def test_retrieve_profile_with_links(client, profile_with_links):
-    resp = await client.get(f"/{profile_with_links.slug}/")
+async def test_retrieve_profile_with_links(async_client, profile_with_links):
+    resp = await async_client.get(f"/{profile_with_links.slug}/")
 
     assert resp.status_code == 200
     assert resp.json() == {
@@ -146,8 +139,8 @@ async def test_retrieve_profile_with_links(client, profile_with_links):
     }
 
 
-async def test_list_profiles(client, profile_with_links):
-    resp = await client.get("/")
+async def test_list_profiles(async_client, profile_with_links):
+    resp = await async_client.get("/")
 
     assert resp.status_code == 200
     assert resp.json() == {
@@ -186,10 +179,10 @@ async def test_list_profiles(client, profile_with_links):
     }
 
 
-async def test_list_profiles_only_public(client, profile, private_profile):
+async def test_list_profiles_only_public(async_client, profile, private_profile):
     assert private_profile.public is False
 
-    resp = await client.get("/")
+    resp = await async_client.get("/")
 
     assert resp.status_code == 200
     assert resp.json() == {
@@ -219,10 +212,11 @@ async def test_list_profiles_only_public(client, profile, private_profile):
     }
 
 
-async def test_list_profiles_get_private_public_as_user(client, user, profile, private_profile):
+async def test_list_profiles_get_private_public_as_user(
+    async_client, user, profile, private_profile
+):
     assert private_profile.public is False
-
-    resp = await client.get("/", user=user)
+    resp = await async_client.get("/", user=user)
 
     assert resp.status_code == 200
     data = resp.json()
@@ -231,21 +225,21 @@ async def test_list_profiles_get_private_public_as_user(client, user, profile, p
     assert sum([x["public"] for x in data["items"]]) == 1
 
 
-async def test_list_profiles_empty(client):
-    resp = await client.get("/")
+async def test_list_profiles_empty(async_client):
+    resp = await async_client.get("/")
 
     assert resp.status_code == 200
     assert resp.json() == {"items": [], "count": 0}
 
 
-async def test_create_profile_anonymous(client):
-    resp = await client.post("/")
+async def test_create_profile_anonymous(async_client):
+    resp = await async_client.post("/")
 
     assert resp.status_code == 401
     assert resp.json() == {"detail": "Unauthorized"}
 
 
-async def test_create_profile(client, user):
+async def test_create_profile(async_client, user):
     data = {
         "company": "Strickland Propane",
         "name": "Hank Hill",
@@ -255,10 +249,10 @@ async def test_create_profile(client, user):
         "location": "Arlen, TX",
         "website": "https://spipropane.com/",
         "bio": "I sell propane and propane accessories",
-        # "picture": # TODO
+        # "picture": # TODO make this it's own endpoint
     }
 
-    resp = await client.post("/", json=data, user=user)
+    resp = await async_client.post("/", json=data, user=user)
     assert resp.status_code == 201
 
     profile = await Profile.objects.aget(slug=resp.data["slug"])
