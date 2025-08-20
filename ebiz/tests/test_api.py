@@ -1,4 +1,5 @@
-from ebiz.models import Profile
+from ebiz.models import Contact, Profile
+from users.models import User
 
 
 async def test_retrieve_profile(client, profile):
@@ -193,6 +194,7 @@ async def test_create_profile(client, user):
 
 async def test_create_contact(client, profile):
     data = {
+        "profile__uuid": profile.uuid,
         "name": "Potential Customer",
         "email": "newguy@twopalms.io",
         "phone": "+13048675309",
@@ -201,7 +203,82 @@ async def test_create_contact(client, profile):
         "message": "Hello, please read my message!",
     }
 
-    resp = await client.post(f"/profiles/{profile.slug}/contacts/", json=data)
+    resp = await client.post("/contacts/", json=data)
+
+    assert resp.status_code == 204
+    assert resp.content == b""
+
+
+async def test_list_contacts(client, contact, profile, user):
+    resp = await client.get(f"/contacts/?profile__uuid={profile.uuid}", user=user)
 
     assert resp.status_code == 200
-    assert resp.json() == {"status": "created"}
+    assert resp.json() == {
+        "count": 1,
+        "items": [
+            {
+                "company": "Who cares",
+                "created_at": contact.created_at.isoformat(timespec="milliseconds").replace(
+                    "+00:00", "Z"
+                ),
+                "email": "newguy@twopalms.io",
+                "job_title": "Propane Purchaser",
+                "message": "Hello, please read my message!",
+                "name": "Potential Customer",
+                "phone_fmt": "(304) 867-5309",
+                "phone_raw": "tel:+1-304-867-5309",
+                "updated_at": contact.updated_at.isoformat(timespec="milliseconds").replace(
+                    "+00:00", "Z"
+                ),
+                "uuid": str(resp.data["items"][0]["uuid"]),
+            }
+        ],
+    }
+
+
+async def test_list_contacts_access(client, user):
+    # create another user, and make sure that the fixture user cannot see their contacts!
+    other_user = await User.objects.acreate_user(email="fiona@twopalms.io", password="pw")  # pyright: ignore
+
+    other_profile = await Profile.objects.acreate(
+        user=other_user, slug="princess-fiona", public=True
+    )
+
+    await Contact.objects.acreate(
+        profile=other_profile,
+        name="Potential Customer",
+        email="newguy@twopalms.io",
+        phone="+13048675309",
+        job_title="Propane Purchaser",
+        company="Who cares",
+        message="Hello, please read my message!",
+    )
+
+    resp = await client.get("/contacts/", user=user)
+    assert resp.json() == {"count": 0, "items": []}
+
+
+async def test_retrieve_contact(client, contact, user):
+    resp = await client.get(f"/contacts/{contact.uuid}/", user=user)
+
+    assert resp.status_code == 200
+    assert resp.json() == {
+        "company": "Who cares",
+        "created_at": contact.created_at.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+        "email": "newguy@twopalms.io",
+        "job_title": "Propane Purchaser",
+        "message": "Hello, please read my message!",
+        "name": "Potential Customer",
+        "phone_fmt": "(304) 867-5309",
+        "phone_raw": "tel:+1-304-867-5309",
+        "updated_at": contact.updated_at.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+        "uuid": str(resp.data["uuid"]),
+    }
+
+
+async def test_contact_auth(client, contact):
+    resp = await client.get("/contacts/")
+    assert resp.status_code == 401
+
+    resp = await client.get(f"/contacts/{contact.uuid}/")
+    assert resp.status_code == 401

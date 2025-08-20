@@ -7,7 +7,24 @@ from bizzi.models import TimestampModel, UUIDModel
 from users.models import User
 
 
-class Profile(SoftDeleteObject, TimestampModel, UUIDModel):
+class PhoneFieldModelMixin(models.Model):
+    phone = PhoneNumberField(null=True, blank=True)
+
+    class Meta:
+        abstract = True
+
+    @property
+    def phone_fmt(self) -> str | None:
+        if self.phone is not None:
+            return self.phone.as_national
+
+    @property
+    def phone_raw(self) -> str | None:
+        if self.phone is not None:
+            return str(self.phone)
+
+
+class Profile(SoftDeleteObject, TimestampModel, UUIDModel, PhoneFieldModelMixin):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="profiles")
     slug = AutoSlugField(populate_from="name", unique=True, editable=True)
 
@@ -17,21 +34,12 @@ class Profile(SoftDeleteObject, TimestampModel, UUIDModel):
     name = models.CharField(max_length=100, null=True, blank=True)
     job_title = models.CharField(max_length=100, null=True, blank=True)
     email = models.EmailField(max_length=100, null=True, blank=True)
-    phone = PhoneNumberField(null=True, blank=True)
     website = models.URLField(max_length=500, null=True, blank=True)
     picture = models.ImageField(null=True, blank=True, upload_to="profile_pictures")
     bio = models.TextField(max_length=1000, null=True, blank=True)
 
     # TODO: add improved address/geography support
     location = models.CharField(max_length=100, null=True, blank=True)
-
-    @property
-    def phone_fmt(self) -> str:
-        return self.phone.as_national
-
-    @property
-    def phone_raw(self) -> str:
-        return str(self.phone)
 
     class Meta:  # pyright: ignore
         ordering = ["-created_at"]
@@ -48,12 +56,11 @@ class ProfileLink(SoftDeleteObject, TimestampModel, UUIDModel):  # pyright: igno
     order = models.PositiveSmallIntegerField(default=0)
 
 
-class Contact(SoftDeleteObject, TimestampModel, UUIDModel):  # pyright: ignore
+class Contact(SoftDeleteObject, TimestampModel, UUIDModel, PhoneFieldModelMixin):  # pyright: ignore
     profile = models.ForeignKey(Profile, on_delete=models.CASCADE, related_name="contacts")
 
     name = models.CharField(max_length=100)
     email = models.EmailField(max_length=100, null=True, blank=True)
-    phone = PhoneNumberField(null=True, blank=True)
 
     job_title = models.CharField(max_length=100, null=True, blank=True)
     company = models.CharField(max_length=100, null=True, blank=True)

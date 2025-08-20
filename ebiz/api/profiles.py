@@ -1,8 +1,8 @@
 from typing import Literal, Optional
 
 from allauth.headless.contrib.ninja.security import x_session_token_auth
-from django.db.models import Q, Prefetch
-from django.utils.functional import SimpleLazyObject
+from django.contrib.auth.models import AnonymousUser
+from django.db.models import Q, Prefetch, QuerySet
 from ninja import Field, FilterSchema, ModelSchema, Router, Schema
 from ninja.pagination import paginate
 from ninja.params import Query
@@ -12,6 +12,7 @@ from pydantic import UUID4
 from pydantic_extra_types.phone_numbers import PhoneNumber
 
 from ebiz.models import Profile, ProfileLink
+from users.models import User
 
 
 router = Router(tags=["Profiles"])
@@ -44,6 +45,7 @@ class NewProfileSchema(ModelSchema):
         ]
 
 
+# TODO: unnest links from this.
 class ReadProfileSchema(NewProfileSchema):
     links: list[ProfileLinkSchema] = []
 
@@ -73,7 +75,7 @@ class ProfileFilterSchema(FilterSchema):
     user__uuid: Optional[UUID4] = Field(None, alias="user_id")
 
 
-def get_queryset(user: SimpleLazyObject, prefetch_links: bool = False):
+def get_queryset(user: User | AnonymousUser, prefetch_links: bool = False) -> QuerySet[Profile]:
     q = Q(public=True)
 
     if user.is_authenticated:
@@ -115,3 +117,6 @@ async def list_profiles(request, filters: ProfileFilterSchema = Query(...), **kw
 async def create_profile(request, profile: CreateProfileSchema):
     user = await request.auser()
     return await Profile.objects.acreate(user=user, **profile.dict())
+
+
+# TODO: add patch / delete endpoint

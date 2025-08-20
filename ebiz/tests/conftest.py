@@ -8,7 +8,7 @@ from phonenumber_field.modelfields import PhoneNumber
 
 from bizzi.testing import BizziTestAsyncClient
 from ebiz.api.routers import api
-from ebiz.models import Profile, ProfileLink
+from ebiz.models import Contact, Profile, ProfileLink
 from users.models import User
 
 
@@ -89,4 +89,19 @@ async def private_profile(user) -> Profile:
         job_title="Secret Agent",
         phone=PhoneNumber.from_string("+13048675309"),
         website="https://example.com",
+    )
+
+
+@pytest.fixture
+async def contact(profile, user):
+    assert profile.user == user
+
+    return await Contact.objects.acreate(
+        profile=profile,
+        name="Potential Customer",
+        email="newguy@twopalms.io",
+        phone="+13048675309",
+        job_title="Propane Purchaser",
+        company="Who cares",
+        message="Hello, please read my message!",
     )

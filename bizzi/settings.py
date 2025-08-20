@@ -127,14 +127,26 @@ DJANGO_LOG_LEVEL = env.str("DJANGO_LOG_LEVEL", default="INFO")
 
 LOGGING = {
     "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "standard": {
+            "()": "django.utils.log.ServerFormatter",
+            "format": "{levelname} [{server_time}] {message}",
+            "style": "{",
+        },
+    },
     "handlers": {
         "console": {
+            "level": "DEBUG",
             "class": "logging.StreamHandler",
+            "formatter": "standard",
         },
     },
     "loggers": {
-        "django.db.backends": {"level": DJANGO_LOG_LEVEL},
-        "bizzi": {"level": DJANGO_LOG_LEVEL},
+        "bizzi": {"level": DJANGO_LOG_LEVEL, "handlers": ["console"]},
+        "django.db.backends": {"level": DJANGO_LOG_LEVEL, "handlers": ["console"]},
+        "django.request": {"level": DJANGO_LOG_LEVEL, "handlers": ["console"]},
+        "django.server": {"level": DJANGO_LOG_LEVEL, "handlers": ["console"]},
     },
     "root": {
         "handlers": ["console"],
