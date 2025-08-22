@@ -85,7 +85,7 @@ WSGI_APPLICATION = "bizzi.wsgi.application"
 
 DATABASES = {
     "default": {
-        "ENGINE": "django.contrib.gis.db.backends.postgis",
+        "ENGINE": "django.db.backends.postgresql",
         "NAME": env("DB_NAME"),
         "USER": env("DB_USERNAME"),
         "PASSWORD": env("DB_PASSWORD"),
@@ -173,7 +173,7 @@ STORAGES = {
 
 # Frontend Configuration
 # ==================================================
-FRONTEND_URL = env.str("FRONTEND_URL")
+FRONTEND_URL = env.str("FRONTEND_URL", None)
 
 # CORS
 # ==================================================
@@ -191,8 +191,8 @@ CORS_ALLOW_HEADERS = (
 # GDAL
 # ==================================================
 if platform == "darwin":
-    GDAL_LIBRARY_PATH = env.path("GDAL_LIBRARY_PATH")
-    GEOS_LIBRARY_PATH = env.path("GEOS_LIBRARY_PATH")
+    GDAL_LIBRARY_PATH = env.path("GDAL_LIBRARY_PATH", None)
+    GEOS_LIBRARY_PATH = env.path("GEOS_LIBRARY_PATH", None)
 
 # django-allauth
 # ==================================================
@@ -232,8 +232,8 @@ SOCIALACCOUNT_PROVIDERS = {
     "google": {
         "EMAIL_AUTHENTICATION": True,
         "APP": {
-            "client_id": env.str("GOOGLE_OAUTH_CLIENT_ID"),
-            "secret": env.str("GOOGLE_OAUTH_CLIENT_SECRET"),
+            "client_id": env.str("GOOGLE_OAUTH_CLIENT_ID", None),
+            "secret": env.str("GOOGLE_OAUTH_CLIENT_SECRET", None),
             "key": "",
         },
     }

@@ -236,7 +236,7 @@ async def test_list_contacts(client, contact, profile, user):
         "count": 1,
         "items": [
             {
-                "company": "Who cares",
+                "company": "Mega Lo Mart",
                 "created_at": contact.created_at.isoformat(timespec="milliseconds").replace(
                     "+00:00", "Z"
                 ),
@@ -282,7 +282,7 @@ async def test_retrieve_contact(client, contact, user):
 
     assert resp.status_code == 200
     assert resp.json() == {
-        "company": "Who cares",
+        "company": "Mega Lo Mart",
         "created_at": contact.created_at.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
         "email": "newguy@twopalms.io",
         "job_title": "Propane Purchaser",

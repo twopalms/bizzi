@@ -1,0 +1,10 @@
+steps:
+- name: 'gcr.io/cloud-builders/docker'
+  entrypoint: 'bash'
+  args: [ '-c', 'docker build -t us-east1-docker.pkg.dev/$PROJECT_ID/builds/backend:$TAG_NAME .' ]
+options:
+  automapSubstitutions: true
+images:
+- 'us-east1-docker.pkg.dev/$PROJECT_ID/builds/backend:$TAG_NAME'
+
+# TODO: add SENTRY_RELEASE as a build arg from the git sha

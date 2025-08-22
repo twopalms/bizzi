@@ -1,0 +1,56 @@
+# Python cache and virtual environments
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.pyc
+*.pdb
+*.egg
+*.egg-info/
+.eggs/
+*.log
+.env
+.venv/
+venv/
+ENV/
+env/
+pip-wheel-metadata/
+.pytest_cache/
+
+# Django-specific
+db.sqlite3
+media/
+staticfiles/  # If you're collecting static files to a volume or CDN
+
+# Git and IDEs
+.git/
+.gitignore
+.gitattributes
+*.swp
+*.swo
+*.bak
+.DS_Store
+.idea/
+.vscode/
+*.code-workspace
+README.md
+
+# Docker files you don't want copied
+Dockerfile
+.dockerignore
+docker-compose.yml
+docker-compose.override.yml
+
+# Tests and CI artifacts
+.coverage
+htmlcov/
+.tox/
+*.testresults
+*.xml
+*.cover
+*.log
+*.tmp
+
+# secrets and stuff
+ignoreme/
+.envrc
