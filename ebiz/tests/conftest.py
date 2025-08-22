@@ -102,6 +102,6 @@ async def contact(profile, user):
         email="newguy@twopalms.io",
         phone="+13048675309",
         job_title="Propane Purchaser",
-        company="Who cares",
+        company="Mega Lo Mart",
         message="Hello, please read my message!",
     )

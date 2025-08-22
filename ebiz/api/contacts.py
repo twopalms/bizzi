@@ -1,9 +1,8 @@
 from typing import Literal, Optional
 from uuid import UUID
 from allauth.headless.contrib.ninja.security import x_session_token_auth
-from django.contrib.auth.models import AnonymousUser
 from django.db.models import QuerySet
-from ninja import Field, FilterSchema, ModelSchema, Path, Query, Router, Schema
+from ninja import Field, FilterSchema, ModelSchema, Query, Router, Schema
 from ninja.pagination import paginate
 from ninja.security import django_auth
 from ninja_extra.ordering import ordering, Ordering
@@ -94,7 +93,9 @@ async def create_contact(request, contact: CreateContactSchema):
 @paginate
 @ordering(Ordering, ordering_fields=["created_at", "updated_at", "name"])
 async def list_contacts(request, filters: ContactFilterSchema = Query(...)):
-    return get_queryset(await request.auser())
+    contacts = get_queryset(await request.auser())
+    contacts = filters.filter(contacts)
+    return contacts
 
 
 @router.get(

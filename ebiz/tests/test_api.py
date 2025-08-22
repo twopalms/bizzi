@@ -1,3 +1,4 @@
+import pytest
 from ebiz.models import Contact, Profile
 from users.models import User
 
@@ -199,7 +200,7 @@ async def test_create_contact(client, profile):
         "email": "newguy@twopalms.io",
         "phone": "+13048675309",
         "job_title": "Propane Purchaser",
-        "company": "Who cares",
+        "company": "Mega Lo Mart",
         "message": "Hello, please read my message!",
     }
 
@@ -207,6 +208,24 @@ async def test_create_contact(client, profile):
 
     assert resp.status_code == 204
     assert resp.content == b""
+
+    assert await Contact.objects.acount() == 1
+
+    obj = await Contact.objects.select_related("profile").afirst()
+
+    if obj is not None:
+        assert obj.company == "Mega Lo Mart"
+        assert obj.created_at is not None
+        assert obj.deleted_at is None
+        assert obj.email == "newguy@twopalms.io"
+        assert isinstance(obj.pk, int)
+        assert obj.job_title == "Propane Purchaser"
+        assert obj.message == "Hello, please read my message!"
+        assert obj.name == "Potential Customer"
+        assert str(obj.phone) == "+13048675309"
+        assert obj.profile == profile
+        assert obj.updated_at is not None
+        assert obj.uuid is not None
 
 
 async def test_list_contacts(client, contact, profile, user):
@@ -250,7 +269,7 @@ async def test_list_contacts_access(client, user):
         email="newguy@twopalms.io",
         phone="+13048675309",
         job_title="Propane Purchaser",
-        company="Who cares",
+        company="Mega Lo Mart",
         message="Hello, please read my message!",
     )
 
@@ -282,3 +301,26 @@ async def test_contact_auth(client, contact):
 
     resp = await client.get(f"/contacts/{contact.uuid}/")
     assert resp.status_code == 401
+
+
+@pytest.mark.parametrize(
+    "value,exists",
+    (
+        ("potential", True),
+        ("I don't exist", False),
+        ("newguy", True),
+        ("farquad", False),
+        ("304", True),
+        ("123", False),
+        ("propane", True),
+        ("dammit bobby", False),
+        ("mega lo", True),
+        ("walmart", False),
+        ("hello", True),
+        ("goodbye", False),
+    ),
+)
+async def test_filter_contacts(client, user, contact, value, exists):
+    resp = await client.get(f"/contacts/?search={value}", user=user)
+    assert resp.status_code == 200
+    assert resp.json()["count"] == int(exists)
