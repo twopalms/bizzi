@@ -1,10 +1,25 @@
+# steps:
+# - name: 'gcr.io/cloud-builders/docker'
+#   entrypoint: 'bash'
+#   args: [ '-c', 'docker build -t us-east1-docker.pkg.dev/$PROJECT_ID/builds/backend:$TAG_NAME .' ]
+# options:
+#   automapSubstitutions: true
+# images:
+# - 'us-east1-docker.pkg.dev/$PROJECT_ID/builds/backend:$TAG_NAME'
+
 steps:
 - name: 'gcr.io/cloud-builders/docker'
   entrypoint: 'bash'
-  args: [ '-c', 'docker build -t us-east1-docker.pkg.dev/$PROJECT_ID/builds/backend:$TAG_NAME .' ]
-options:
-  automapSubstitutions: true
+  args:
+  - -c
+  - docker pull us-east1-docker.pkg.dev/$PROJECT_ID/builds/backend:latest || exit 0
+- name: 'gcr.io/cloud-builders/docker'
+  args:
+  - build
+  - -t
+  - us-east1-docker.pkg.dev/$PROJECT_ID/builds/backend:latest
+  - --cache-from
+  - us-east1-docker.pkg.dev/$PROJECT_ID/builds/backend:latest
+  - .
 images:
-- 'us-east1-docker.pkg.dev/$PROJECT_ID/builds/backend:$TAG_NAME'
-
-# TODO: add SENTRY_RELEASE as a build arg from the git sha
+- us-east1-docker.pkg.dev/$PROJECT_ID/builds/backend:latest
