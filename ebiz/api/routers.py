@@ -1,12 +1,10 @@
-from ninja import NinjaAPI, Redoc, Router
+from ninja import NinjaAPI, Redoc
 
 from ebiz.api.contacts import router as contacts_router
 from ebiz.api.profiles import router as profiles_router
-#
-# profiles_router.add_router("{slug}/contacts/", contacts_router)
+from ebiz.api.profile_links import router as profile_links_router
 
-# router = Router()
-# router.add_router("profiles/", profiles_router)
+profiles_router.add_router("{slug}/links/", profile_links_router)
 
 api = NinjaAPI(docs=Redoc(), docs_url="/docs/")
 api.add_router("profiles/", profiles_router)
