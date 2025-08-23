@@ -124,7 +124,7 @@ async def list_profiles(request, filters: ProfileFilterSchema = Query(...), **kw
 async def create_profile(request, data: ProfileWriteSchema):
     await check_slug(data.slug)
     user = await request.auser()
-    return await Profile.objects.acreate(user=user, **data.dict())
+    return 201, await Profile.objects.acreate(user=user, **data.dict())
 
 
 @router.delete("/{slug}/", response={204: None}, auth=AUTH)
