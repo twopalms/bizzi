@@ -1,4 +1,4 @@
-from typing import Literal, Optional
+from typing import Literal, Optional, Union
 
 from allauth.headless.contrib.ninja.security import x_session_token_auth
 from django.db.models import Q, QuerySet
@@ -120,7 +120,7 @@ async def list_profiles(request, filters: ProfileFilterSchema = Query(...), **kw
     return profiles
 
 
-@router.post("/", response={201: ProfileReadSchema}, auth=AUTH)
+@router.post("/", response={201: ProfileReadSchema, 400: SlugExists400Schema}, auth=AUTH)
 async def create_profile(request, data: ProfileWriteSchema):
     await check_slug(data.slug)
     user = await request.auser()
@@ -133,7 +133,7 @@ async def delete_profile(request, slug: str):
     await profile.adelete()
 
 
-@router.patch("/{slug}/", response={200: ProfileReadSchema}, auth=AUTH)
+@router.patch("/{slug}/", response={200: ProfileReadSchema, 400: SlugExists400Schema}, auth=AUTH)
 async def patch_profile(request, slug: str, data: ProfileWriteSchema):
     await check_slug(data.slug)
     profile = await get_object(request, slug=slug)
