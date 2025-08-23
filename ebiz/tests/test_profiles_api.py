@@ -1,4 +1,7 @@
+import pytest
+
 from ebiz.models import Profile
+from users.models import User
 
 
 async def test_retrieve_profile(client, profile):
@@ -142,3 +145,119 @@ async def test_create_profile(client, user):
         "slug": "hank-hill",
         "updated_at": profile.updated_at.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
     }
+
+
+async def test_delete_profile(client, user, profile: Profile):
+    assert profile.user == user
+
+    resp = await client.delete(f"/profiles/{profile.slug}/", user=user)
+    assert resp.status_code == 204
+
+    await profile.arefresh_from_db()
+
+    # make sure profile is only soft-deleted
+    assert profile.pk is not None
+    assert profile.deleted is True
+
+    # try to get the profile, make sure it 404s
+    resp = await client.get(f"/profiles/{profile.slug}/", user=user)
+    assert resp.status_code == 404
+
+
+async def test_delete_other_user_profile(client, user, profile: Profile):
+    assert profile.user == user
+    other_user = await User.objects.acreate_user(email="hacker@twopalms.io", password="pw")  # pyright: ignore
+
+    resp = await client.delete(f"/profiles/{profile.slug}/", user=other_user)
+    assert resp.status_code == 404
+
+    await profile.arefresh_from_db()
+
+    # make sure profile was not deleted
+    assert profile.deleted is False
+
+    # try to get the profile, make sure it is still retrievablel
+    resp = await client.get(f"/profiles/{profile.slug}/", user=user)
+    assert resp.status_code == 200
+
+
+async def test_delete_profile_anonymous(client, profile):
+    resp = await client.delete(f"/profiles/{profile.slug}/")
+
+    assert resp.status_code == 401
+    assert resp.json() == {"detail": "Unauthorized"}
+
+
+async def test_patch_profile(client, user, profile):
+    data = {
+        "company": "new",
+        "name": "new",
+        "job_title": "new",
+        "email": "new@twopalms.io",
+        "phone": "+13048675309",
+        "location": "new",
+        "website": "https://new.example.com/",
+        "bio": "new",
+        "public": False,
+        # "picture": # TODO - add filesize validation
+    }
+
+    resp = await client.patch(f"/profiles/{profile.slug}/", json=data, user=user)
+
+    await profile.arefresh_from_db()
+
+    assert resp.status_code == 200
+    assert resp.json() == {
+        "bio": "new",
+        "company": "new",
+        "created_at": profile.created_at.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+        "email": "new@twopalms.io",
+        "job_title": "new",
+        "location": "new",
+        "name": "new",
+        "phone_fmt": "(304) 867-5309",
+        "phone_raw": "tel:+1-304-867-5309",
+        "picture": f"/{profile.picture.name}",
+        "public": False,
+        "slug": "shrek-and-donkey",
+        "updated_at": profile.updated_at.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+    }
+
+
+@pytest.mark.parametrize(
+    "value,expected",
+    (
+        # NOTE: we need to prevent users from nullifying their slug. If it gets set to null, it should reset to a the default value.
+        # this test case is just kind of a safety fallback test
+        (None, "shrek-donkey"),
+        ("2", "2"),
+        ("slug with spaces", "slug-with-spaces"),
+        ("!", "profile"),  # make sure invalid URL chars are not allowed
+    ),
+)
+async def test_patch_profile_slug(client, user, profile, value, expected):
+    data = {"slug": value}
+    resp = await client.patch(f"/profiles/{profile.slug}/", json=data, user=user)
+
+    assert resp.status_code == 200
+    assert resp.json()["slug"] == expected
+
+
+async def test_patch_clashing_profile_slug(client, user, profile):
+    slug = "taken-slug"
+
+    other_user = await User.objects.acreate_user(email="other@twopalms.io", password="pw")  # pyright: ignore
+    await Profile.objects.acreate(slug=slug, user=other_user)
+
+    data = {"slug": slug}
+    resp = await client.patch(f"/profiles/{profile.slug}/", json=data, user=user)
+
+    assert resp.status_code == 400
+    assert resp.json() == {"detail": "Slug is already in use"}
+
+
+async def test_patch_profile_anonymous(client, profile):
+    resp = await client.patch(f"/profiles/{profile.slug}/")
+
+    assert resp.status_code == 401
+    assert resp.json() == {"detail": "Unauthorized"}
