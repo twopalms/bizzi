@@ -1,6 +1,7 @@
 from typing import Literal, Optional
 from uuid import UUID
 from allauth.headless.contrib.ninja.security import x_session_token_auth
+from asgiref.sync import sync_to_async
 from django.db.models import QuerySet
 from ninja import Field, FilterSchema, ModelSchema, Query, Router, Schema
 from ninja.pagination import paginate
@@ -9,7 +10,7 @@ from ninja_extra.ordering import ordering, Ordering
 from pydantic_extra_types.phone_numbers import PhoneNumber
 
 from ebiz.api import profiles
-from ebiz.models import Contact
+from ebiz.models import Contact, Profile
 from users.models import User
 
 
@@ -84,7 +85,9 @@ async def get_object(request, **kwargs):
 
 @router.post("/", response={204: None})
 async def create_contact(request, contact: CreateContactSchema):
-    profile = await profiles.get_object(request, uuid=contact.profile__uuid)
+    profile = await profiles.get_object(
+        request, Profile.objects.filter(public=True), uuid=contact.profile__uuid
+    )
     properties = contact.dict(exclude=["profile__uuid"])
     await Contact.objects.acreate(profile=profile, **properties)
 

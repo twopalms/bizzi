@@ -1,6 +1,7 @@
 from importlib import resources
 from typing import Generator
 
+from ninja import UploadedFile
 import pytest
 import pytest_asyncio
 from django.core.files.images import ImageFile
@@ -36,6 +37,16 @@ def image() -> Generator[ImageFile]:
     f = shrek_img.open("rb")
 
     yield ImageFile(f, name="shrek.webp")
+
+    f.close()
+
+
+@pytest.fixture(scope="session")
+def image_as_upload() -> Generator[UploadedFile]:
+    shrek_img = resources.files("ebiz.tests.fixtures").joinpath("shrek.webp")
+    f = shrek_img.open("rb")
+
+    yield UploadedFile(f, name="shrek.webp")
 
     f.close()
 

@@ -39,6 +39,26 @@ async def test_create_contact(client, profile):
         assert obj.uuid is not None
 
 
+async def test_create_contact_private_profile(client, profile):
+    profile.public = False
+    await profile.asave()
+
+    data = {
+        "profile__uuid": profile.uuid,
+        "name": "Potential Customer",
+        "email": "newguy@twopalms.io",
+        "phone": "+13048675309",
+        "job_title": "Propane Purchaser",
+        "company": "Mega Lo Mart",
+        "message": "Hello, please read my message!",
+    }
+
+    resp = await client.post("/contacts/", json=data)
+
+    assert resp.status_code == 404
+    assert await Contact.objects.acount() == 0
+
+
 async def test_list_contacts(client, contact, profile, user):
     resp = await client.get(f"/contacts/?profile__uuid={profile.uuid}", user=user)
 

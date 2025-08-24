@@ -1,4 +1,5 @@
 import pytest
+from asgiref.sync import sync_to_async
 
 from ebiz.models import Profile
 from users.models import User
@@ -261,3 +262,62 @@ async def test_patch_profile_anonymous(client, profile):
 
     assert resp.status_code == 401
     assert resp.json() == {"detail": "Unauthorized"}
+
+
+async def test_upload_profile_picture(client, user, image_as_upload, profile):
+    # reset profile to have no picture
+    await sync_to_async(profile.picture.delete)()
+
+    files = {"file": image_as_upload}
+
+    resp = await client.put(f"/profiles/{profile.slug}/picture/", FILES=files, user=user)
+
+    await profile.arefresh_from_db()
+
+    assert resp.status_code == 201
+    assert resp.json() == {"url": f"/{profile.picture.name}"}
+
+
+async def test_upload_profile_picture_anonymous(client, image_as_upload, profile):
+    # reset profile to have no picture
+    await sync_to_async(profile.picture.delete)()
+
+    files = {"file": image_as_upload}
+
+    resp = await client.put(f"/profiles/{profile.slug}/picture/", FILES=files)
+
+    assert resp.status_code == 401
+    assert resp.json() == {"detail": "Unauthorized"}
+
+
+async def test_delete_profile_picture(client, user, profile: Profile):
+    assert profile.user == user
+    assert profile.picture  # make sure profile has a picture initially
+
+    resp = await client.delete(f"/profiles/{profile.slug}/picture/", user=user)
+    assert resp.status_code == 204
+
+    await profile.arefresh_from_db()
+
+    # make sure picture is deleted
+    assert not profile.picture
+
+
+async def test_delete_profile_picture_anonymous(client, profile):
+    resp = await client.delete(f"/profiles/{profile.slug}/picture/")
+
+    assert resp.status_code == 401
+    assert resp.json() == {"detail": "Unauthorized"}
+
+
+async def test_delete_profile_picture_other_user(client, user, profile: Profile):
+    assert profile.user == user
+    other_user = await User.objects.acreate_user(email="hacker@twopalms.io", password="pw")  # pyright: ignore
+
+    resp = await client.delete(f"/profiles/{profile.slug}/picture/", user=other_user)
+    assert resp.status_code == 404
+
+    await profile.arefresh_from_db()
+
+    # make sure picture was not deleted
+    assert profile.picture
