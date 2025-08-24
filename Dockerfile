@@ -4,9 +4,9 @@ WORKDIR /app
 
 ENV PYTHONUNBUFFERED=1
 
-COPY . .
+RUN apk upgrade && apk add libmagic
 
-RUN apk upgrade
+COPY . .
 
 RUN pip install poetry==2.1.3
 RUN poetry install --only main
