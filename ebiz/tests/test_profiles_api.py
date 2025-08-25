@@ -123,7 +123,6 @@ async def test_create_profile(client, user):
         "location": "Arlen, TX",
         "website": "https://spipropane.com/",
         "bio": "I sell propane and propane accessories",
-        # "picture": # TODO
     }
 
     resp = await client.post("/profiles/", json=data, user=user)
@@ -200,7 +199,6 @@ async def test_patch_profile(client, user, profile):
         "website": "https://new.example.com/",
         "bio": "new",
         "public": False,
-        # "picture": # TODO - add filesize validation
     }
 
     resp = await client.patch(f"/profiles/{profile.slug}/", json=data, user=user)
@@ -321,3 +319,9 @@ async def test_delete_profile_picture_other_user(client, user, profile: Profile)
 
     # make sure picture was not deleted
     assert profile.picture
+
+
+async def test_create_profile_quota(client, user, profile):
+    resp = await client.post("/profiles/", json={}, user=user)
+    assert resp.status_code == 403
+    assert resp.json() == {"detail": "Max profiles allowed: 1"}

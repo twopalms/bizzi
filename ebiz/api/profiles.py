@@ -2,6 +2,7 @@ from typing import Literal, Optional
 
 from allauth.headless.contrib.ninja.security import x_session_token_auth
 from asgiref.sync import sync_to_async
+from django.conf import settings
 from django.db.models import Q, QuerySet
 from ninja import Field, File, FilterSchema, ModelSchema, Router, Schema, UploadedFile
 from ninja.errors import HttpError
@@ -23,6 +24,7 @@ router = Router(tags=["Profiles"])
 AUTH = [django_auth, x_session_token_auth]
 
 
+# TODO: consider adding back links here as nested items
 class ProfileReadSchema(ModelSchema):
     phone_fmt: str
     phone_raw: PhoneNumber
@@ -80,6 +82,10 @@ class FileTooLarge413Schema(Schema):
 
 class InvalidFileType400Schema(Schema):
     detail: Literal["Invalid file type. Only image files are allowed."]
+
+
+class TooManyProfiles403Schema(Schema):
+    detail: Literal[f"Max profiles allowed: {settings.BIZZI_FREE_MAX_PROFILES}"]
 
 
 class ProfileFilterSchema(FilterSchema):
@@ -141,13 +147,19 @@ async def list_profiles(request, filters: ProfileFilterSchema = Query(...), **kw
 async def create_profile(request, data: ProfileWriteSchema):
     await check_slug(data.slug)
     user = await request.auser()
+
+    num_profiles = await Profile.objects.filter(user=user).acount()
+    if num_profiles >= settings.BIZZI_FREE_MAX_PROFILES:
+        raise HttpError(403, f"Max profiles allowed: {settings.BIZZI_FREE_MAX_PROFILES}")
+
     return 201, await Profile.objects.acreate(user=user, **data.dict())
 
 
-@router.delete("/{slug}/", response={204: None}, auth=AUTH)
+@router.delete("/{slug}/", response={204: None, 404: Profile404Schema}, auth=AUTH)
 async def delete_profile(request, slug: str):
     profile = await get_object(request, slug=slug)
     await profile.adelete()
+    return 204, None
 
 
 @router.patch("/{slug}/", response={200: ProfileReadSchema, 400: SlugExists400Schema}, auth=AUTH)
