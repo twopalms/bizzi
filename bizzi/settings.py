@@ -28,6 +28,11 @@ DEBUG = ENV != "production"
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=[])
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
 
+CSRF_COOKIE_SECURE = env.bool("CSRF_COOKIE_SECURE", False)
+CSRF_COOKIE_SAMESITE = env.str("CSRF_COOKIE_SAMESITE", "None")
+SESSION_COOKIE_SECURE = env.bool("SESSION_COOKIE_SECURE", False)
+SESSION_COOKIE_SAMESITE = env.str("SESSION_COOKIE_SAMESITE", "None")
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
