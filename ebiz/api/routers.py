@@ -7,7 +7,7 @@ from ebiz.api.profile_links import router as profile_links_router
 
 profiles_router.add_router("{slug}/links/", profile_links_router)
 
-api = NinjaAPI(docs=Redoc(), docs_url="/docs/")
+api = NinjaAPI(docs=Redoc(), docs_url="/docs/", csrf=True)
 api.add_router("profiles/", profiles_router)
 api.add_router("contacts/", contacts_router)
 api.add_router("", csrf_router)
