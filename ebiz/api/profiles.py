@@ -8,20 +8,20 @@ from ninja import Field, File, FilterSchema, ModelSchema, Router, Schema, Upload
 from ninja.errors import HttpError
 from ninja.pagination import paginate
 from ninja.params import Query
-from ninja.security import django_auth
 from ninja_extra.ordering import ordering, Ordering
 from pydantic import AnyUrl, UUID4
 from pydantic_extra_types.phone_numbers import PhoneNumber
 
+from bizzi.auth import AsyncSessionAuth
 from bizzi.files import convert_to_webp, get_file_size, get_mimetype
 from ebiz.models import Profile
 
 
-router = Router(tags=["Profiles"])
-
 # TODO: move `await request.user` calls to middleware or base class somewhere
 
-AUTH = [django_auth, x_session_token_auth]
+router = Router(tags=["Profiles"])
+
+AUTH = [AsyncSessionAuth(), x_session_token_auth]
 
 
 # TODO: consider adding back links here as nested items
