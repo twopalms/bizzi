@@ -15,12 +15,12 @@ class PhoneFieldModelMixin(models.Model):
 
     @property
     def phone_fmt(self) -> str | None:
-        if self.phone is not None:
+        if self.phone:
             return self.phone.as_national
 
     @property
     def phone_raw(self) -> str | None:
-        if self.phone is not None:
+        if self.phone:
             return str(self.phone)
 
 
@@ -30,8 +30,8 @@ class Profile(SoftDeleteObject, TimestampModel, UUIDModel, PhoneFieldModelMixin)
 
     public = models.BooleanField(default=False)
 
-    company = models.CharField(max_length=100, null=True, blank=True)
     name = models.CharField(max_length=100, null=True, blank=True)
+    company = models.CharField(max_length=100, null=True, blank=True)
     job_title = models.CharField(max_length=100, null=True, blank=True)
     email = models.EmailField(max_length=100, null=True, blank=True)
     website = models.URLField(max_length=500, null=True, blank=True)

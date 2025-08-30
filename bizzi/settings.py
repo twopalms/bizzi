@@ -265,5 +265,5 @@ else:
 
 # ebiz app
 # ========================================================
-BIZZI_FREE_MAX_PROFILES = env.int("BIZZI_FREE_MAX_PROFILES", 1)
+BIZZI_FREE_MAX_PROFILES = env.int("BIZZI_FREE_MAX_PROFILES", 2)
 BIZZI_FREE_MAX_PROFILE_LINKS = env.int("BIZZI_FREE_MAX_PROFILE_LINKS", 10)

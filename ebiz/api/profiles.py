@@ -9,7 +9,7 @@ from ninja.errors import HttpError
 from ninja.pagination import paginate
 from ninja.params import Query
 from ninja_extra.ordering import ordering, Ordering
-from pydantic import AnyUrl, UUID4
+from pydantic import AnyUrl, UUID4, field_validator
 from pydantic_extra_types.phone_numbers import PhoneNumber
 
 from bizzi.auth import AsyncSessionAuth
@@ -26,8 +26,8 @@ AUTH = [AsyncSessionAuth(), x_session_token_auth]
 
 # TODO: consider adding back links here as nested items
 class ProfileReadSchema(ModelSchema):
-    phone_fmt: str
-    phone_raw: PhoneNumber
+    phone_fmt: str | None
+    phone_raw: PhoneNumber | None
 
     class Meta:
         model = Profile
@@ -42,12 +42,14 @@ class ProfileReadSchema(ModelSchema):
             "picture",
             "location",
             "bio",
+            "website",
             "slug",
         ]
 
 
 class ProfileWriteSchema(ModelSchema):
     slug: Optional[str] = None
+    phone: str | None = None
 
     class Meta:
         model = Profile
@@ -57,11 +59,15 @@ class ProfileWriteSchema(ModelSchema):
             "public",
             "job_title",
             "email",
-            "phone",
             "location",
             "website",
             "bio",
         ]
+
+    @field_validator("phone")
+    @classmethod
+    def clean(cls, value: str) -> str:
+        return "".join(x for x in value if x.isnumeric() or x == "+")
 
 
 class PictureUploadResponse(Schema):
