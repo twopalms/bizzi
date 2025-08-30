@@ -1,4 +1,5 @@
 from typing import Literal, Optional
+from uuid import UUID
 
 from allauth.headless.contrib.ninja.security import x_session_token_auth
 from asgiref.sync import sync_to_async
@@ -135,9 +136,9 @@ async def check_slug(slug: str | None):
         raise HttpError(400, "Slug is already in use")
 
 
-@router.get("/{slug}/", response={200: CardReadSchema, 404: Card404Schema})
-async def get_card(request, slug: str):
-    return await get_object(request, slug=slug)
+@router.get("/{uuid}/", response={200: CardReadSchema, 404: Card404Schema})
+async def get_card(request, uuid: UUID):
+    return await get_object(request, uuid=uuid)
 
 
 @router.get("/", response=list[CardReadSchema])
@@ -161,17 +162,17 @@ async def create_card(request, data: CardWriteSchema):
     return 201, await Card.objects.acreate(user=user, **data.dict())
 
 
-@router.delete("/{slug}/", response={204: None, 404: Card404Schema}, auth=AUTH)
-async def delete_card(request, slug: str):
-    card = await get_object(request, slug=slug)
+@router.delete("/{uuid}/", response={204: None, 404: Card404Schema}, auth=AUTH)
+async def delete_card(request, uuid: UUID):
+    card = await get_object(request, uuid=uuid)
     await card.adelete()
     return 204, None
 
 
-@router.patch("/{slug}/", response={200: CardReadSchema, 400: SlugExists400Schema}, auth=AUTH)
-async def patch_card(request, slug: str, data: CardWriteSchema):
+@router.patch("/{uuid}/", response={200: CardReadSchema, 400: SlugExists400Schema}, auth=AUTH)
+async def patch_card(request, uuid: UUID, data: CardWriteSchema):
     await check_slug(data.slug)
-    card = await get_object(request, slug=slug)
+    card = await get_object(request, uuid=uuid)
 
     for field, value in data.dict(exclude_unset=True).items():
         setattr(card, field, value)
@@ -181,7 +182,7 @@ async def patch_card(request, slug: str, data: CardWriteSchema):
 
 
 @router.put(
-    "/{slug}/picture/",
+    "/{uuid}/picture/",
     response={
         201: PictureUploadResponse,
         400: InvalidFileType400Schema,
@@ -189,7 +190,7 @@ async def patch_card(request, slug: str, data: CardWriteSchema):
     },
     auth=AUTH,
 )
-async def upload_card_picture(request, slug: str, file: File[UploadedFile]):
+async def upload_card_picture(request, uuid: UUID, file: File[UploadedFile]):
     max_size = 10 * 1024 * 1024  # 10MB in bytes
     try:
         file_size = get_file_size(file, request)
@@ -209,14 +210,14 @@ async def upload_card_picture(request, slug: str, file: File[UploadedFile]):
 
     webp_file = convert_to_webp(file)
 
-    card = await get_object(request, slug=slug)
+    card = await get_object(request, uuid=uuid)
     card.picture = webp_file
     await card.asave()
 
     return 201, {"url": card.picture}
 
 
-@router.delete("/{slug}/picture/", response={204: None}, auth=AUTH)
-async def delete_card_picture(request, slug: str):
-    card = await get_object(request, slug=slug)
+@router.delete("/{uuid}/picture/", response={204: None}, auth=AUTH)
+async def delete_card_picture(request, uuid: UUID):
+    card = await get_object(request, uuid=uuid)
     await sync_to_async(card.picture.delete)()

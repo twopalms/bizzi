@@ -6,7 +6,7 @@ from users.models import User
 
 
 async def test_retrieve_card(client, card):
-    resp = await client.get(f"/cards/{card.slug}/")
+    resp = await client.get(f"/cards/{card.uuid}/")
 
     assert resp.status_code == 200
     assert resp.json() == {
@@ -154,7 +154,7 @@ async def test_create_card(client, user):
 async def test_delete_card(client, user, card: Card):
     assert card.user == user
 
-    resp = await client.delete(f"/cards/{card.slug}/", user=user)
+    resp = await client.delete(f"/cards/{card.uuid}/", user=user)
     assert resp.status_code == 204
 
     await card.arefresh_from_db()
@@ -164,7 +164,7 @@ async def test_delete_card(client, user, card: Card):
     assert card.deleted is True
 
     # try to get the card, make sure it 404s
-    resp = await client.get(f"/cards/{card.slug}/", user=user)
+    resp = await client.get(f"/cards/{card.uuid}/", user=user)
     assert resp.status_code == 404
 
 
@@ -172,7 +172,7 @@ async def test_delete_other_user_card(client, user, card: Card):
     assert card.user == user
     other_user = await User.objects.acreate_user(email="hacker@twopalms.io", password="pw")  # pyright: ignore
 
-    resp = await client.delete(f"/cards/{card.slug}/", user=other_user)
+    resp = await client.delete(f"/cards/{card.uuid}/", user=other_user)
     assert resp.status_code == 404
 
     await card.arefresh_from_db()
@@ -181,12 +181,12 @@ async def test_delete_other_user_card(client, user, card: Card):
     assert card.deleted is False
 
     # try to get the card, make sure it is still retrievablel
-    resp = await client.get(f"/cards/{card.slug}/", user=user)
+    resp = await client.get(f"/cards/{card.uuid}/", user=user)
     assert resp.status_code == 200
 
 
 async def test_delete_card_anonymous(client, card):
-    resp = await client.delete(f"/cards/{card.slug}/")
+    resp = await client.delete(f"/cards/{card.uuid}/")
 
     assert resp.status_code == 401
     assert resp.json() == {"detail": "Unauthorized"}
@@ -205,7 +205,7 @@ async def test_patch_card(client, user, card):
         "public": False,
     }
 
-    resp = await client.patch(f"/cards/{card.slug}/", json=data, user=user)
+    resp = await client.patch(f"/cards/{card.uuid}/", json=data, user=user)
 
     await card.arefresh_from_db()
 
@@ -241,7 +241,7 @@ async def test_patch_card(client, user, card):
 )
 async def test_patch_card_slug(client, user, card, value, expected):
     data = {"slug": value}
-    resp = await client.patch(f"/cards/{card.slug}/", json=data, user=user)
+    resp = await client.patch(f"/cards/{card.uuid}/", json=data, user=user)
 
     assert resp.status_code == 200
     assert resp.json()["slug"] == expected
@@ -254,14 +254,14 @@ async def test_patch_clashing_card_slug(client, user, card):
     await Card.objects.acreate(slug=slug, user=other_user)
 
     data = {"slug": slug}
-    resp = await client.patch(f"/cards/{card.slug}/", json=data, user=user)
+    resp = await client.patch(f"/cards/{card.uuid}/", json=data, user=user)
 
     assert resp.status_code == 400
     assert resp.json() == {"detail": "Slug is already in use"}
 
 
 async def test_patch_card_anonymous(client, card):
-    resp = await client.patch(f"/cards/{card.slug}/")
+    resp = await client.patch(f"/cards/{card.uuid}/")
 
     assert resp.status_code == 401
     assert resp.json() == {"detail": "Unauthorized"}
@@ -273,7 +273,7 @@ async def test_upload_card_picture(client, user, image_as_upload, card):
 
     files = {"file": image_as_upload}
 
-    resp = await client.put(f"/cards/{card.slug}/picture/", FILES=files, user=user)
+    resp = await client.put(f"/cards/{card.uuid}/picture/", FILES=files, user=user)
 
     await card.arefresh_from_db()
 
@@ -287,7 +287,7 @@ async def test_upload_card_picture_anonymous(client, image_as_upload, card):
 
     files = {"file": image_as_upload}
 
-    resp = await client.put(f"/cards/{card.slug}/picture/", FILES=files)
+    resp = await client.put(f"/cards/{card.uuid}/picture/", FILES=files)
 
     assert resp.status_code == 401
     assert resp.json() == {"detail": "Unauthorized"}
@@ -297,7 +297,7 @@ async def test_delete_card_picture(client, user, card: Card):
     assert card.user == user
     assert card.picture  # make sure card has a picture initially
 
-    resp = await client.delete(f"/cards/{card.slug}/picture/", user=user)
+    resp = await client.delete(f"/cards/{card.uuid}/picture/", user=user)
     assert resp.status_code == 204
 
     await card.arefresh_from_db()
@@ -307,7 +307,7 @@ async def test_delete_card_picture(client, user, card: Card):
 
 
 async def test_delete_card_picture_anonymous(client, card):
-    resp = await client.delete(f"/cards/{card.slug}/picture/")
+    resp = await client.delete(f"/cards/{card.uuid}/picture/")
 
     assert resp.status_code == 401
     assert resp.json() == {"detail": "Unauthorized"}
@@ -317,7 +317,7 @@ async def test_delete_card_picture_other_user(client, user, card: Card):
     assert card.user == user
     other_user = await User.objects.acreate_user(email="hacker@twopalms.io", password="pw")  # pyright: ignore
 
-    resp = await client.delete(f"/cards/{card.slug}/picture/", user=other_user)
+    resp = await client.delete(f"/cards/{card.uuid}/picture/", user=other_user)
     assert resp.status_code == 404
 
     await card.arefresh_from_db()

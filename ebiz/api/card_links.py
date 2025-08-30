@@ -1,4 +1,5 @@
 from typing import Literal
+from uuid import UUID
 
 from allauth.headless.contrib.ninja.security import x_session_token_auth
 from django.conf import settings
@@ -51,7 +52,7 @@ class CardMaxLinksError403Schema(Schema):
     detail: Literal[f"Max links allowed: {settings.BIZZI_FREE_MAX_CARD_LINKS}"]
 
 
-async def get_queryset(request, slug: str) -> QuerySet[CardLink]:
+async def get_queryset(request, card_uuid: UUID) -> QuerySet[CardLink]:
     user = await request.auser()
 
     q = Q()
@@ -63,13 +64,13 @@ async def get_queryset(request, slug: str) -> QuerySet[CardLink]:
         q |= Q(card__user=user)
 
     if q:
-        return CardLink.objects.filter(q, card__slug=slug)
+        return CardLink.objects.filter(q, card__uuid=card_uuid)
 
     return CardLink.objects.none()
 
 
-async def get_object(request, slug: str, link_uuid: UUID4):
-    queryset = await get_queryset(request, slug)
+async def get_object(request, card_uuid: UUID, link_uuid: UUID4):
+    queryset = await get_queryset(request, card_uuid)
 
     try:
         return await queryset.aget(uuid=link_uuid)
@@ -79,8 +80,8 @@ async def get_object(request, slug: str, link_uuid: UUID4):
 
 @router.get("/", response=list[CardLinkReadSchema])
 @paginate()
-async def get_card_links(request, slug: str = Path):
-    return await get_queryset(request, slug=slug)
+async def list_card_links(request, card_uuid: UUID = Path):
+    return await get_queryset(request, card_uuid=card_uuid)
 
 
 @router.post(
@@ -92,8 +93,8 @@ async def get_card_links(request, slug: str = Path):
     },
     auth=AUTH,
 )
-async def create_card_link(request, data: CardLinkWriteSchema, slug: str = Path):
-    card = await cards.get_object(request, slug=slug)
+async def create_card_link(request, data: CardLinkWriteSchema, card_uuid: UUID = Path):
+    card = await cards.get_object(request, uuid=card_uuid)
 
     num_links = await CardLink.objects.filter(card=card).acount()
     if num_links >= settings.BIZZI_FREE_MAX_CARD_LINKS:
@@ -103,8 +104,8 @@ async def create_card_link(request, data: CardLinkWriteSchema, slug: str = Path)
 
 
 @router.delete("/{link_uuid}/", response={204: None, 404: CardLinkNotFound404Schema}, auth=AUTH)
-async def delete_card_link(request, slug: str = Path, link_uuid: UUID4 = Path):
-    card_link = await get_object(request, slug, link_uuid)
+async def delete_card_link(request, card_uuid: UUID = Path, link_uuid: UUID4 = Path):
+    card_link = await get_object(request, card_uuid, link_uuid)
     await card_link.adelete()
     return 204, None
 
@@ -115,9 +116,9 @@ async def delete_card_link(request, slug: str = Path, link_uuid: UUID4 = Path):
     auth=AUTH,
 )
 async def patch_card_link(
-    request, data: CardLinkPatchSchema, slug: str = Path, link_uuid: UUID4 = Path
+    request, data: CardLinkPatchSchema, card_uuid: UUID = Path, link_uuid: UUID4 = Path
 ):
-    card_link = await get_object(request, slug, link_uuid)
+    card_link = await get_object(request, card_uuid, link_uuid)
 
     for field, value in data.dict(exclude_unset=True).items():
         setattr(card_link, field, value)
