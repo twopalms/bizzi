@@ -1,33 +1,34 @@
 import pytest
 from asgiref.sync import sync_to_async
 
-from ebiz.models import Profile
+from ebiz.models import Card
 from users.models import User
 
 
-async def test_retrieve_profile(client, profile):
-    resp = await client.get(f"/profiles/{profile.slug}/")
+async def test_retrieve_card(client, card):
+    resp = await client.get(f"/cards/{card.slug}/")
 
     assert resp.status_code == 200
     assert resp.json() == {
         "bio": "This is my swamp",
         "company": "Farquaad Industries",
-        "created_at": profile.created_at.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+        "created_at": card.created_at.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
         "email": "shrek.donkey@twopalms.io",
         "job_title": "Swamp Ogre",
         "location": None,
         "name": "Shrek & Donkey",
         "phone_fmt": "(304) 867-5309",
         "phone_raw": "tel:+1-304-867-5309",
-        "picture": f"/{profile.picture.name}",
+        "picture": f"/{card.picture.name}",
         "public": True,
         "slug": "shrek-and-donkey",
-        "updated_at": profile.updated_at.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+        "updated_at": card.updated_at.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+        "website": "https://www.dreamworks.com/movies/shrek",
     }
 
 
-async def test_list_profiles(client, profile):
-    resp = await client.get("/profiles/")
+async def test_list_cards(client, card):
+    resp = await client.get("/cards/")
 
     assert resp.status_code == 200
     assert resp.json() == {
@@ -35,7 +36,7 @@ async def test_list_profiles(client, profile):
             {
                 "bio": "This is my swamp",
                 "company": "Farquaad Industries",
-                "created_at": profile.created_at.isoformat(timespec="milliseconds").replace(
+                "created_at": card.created_at.isoformat(timespec="milliseconds").replace(
                     "+00:00", "Z"
                 ),
                 "email": "shrek.donkey@twopalms.io",
@@ -44,22 +45,23 @@ async def test_list_profiles(client, profile):
                 "name": "Shrek & Donkey",
                 "phone_fmt": "(304) 867-5309",
                 "phone_raw": "tel:+1-304-867-5309",
-                "picture": f"/{profile.picture.name}",
+                "picture": f"/{card.picture.name}",
                 "public": True,
                 "slug": "shrek-and-donkey",
-                "updated_at": profile.updated_at.isoformat(timespec="milliseconds").replace(
+                "updated_at": card.updated_at.isoformat(timespec="milliseconds").replace(
                     "+00:00", "Z"
                 ),
+                "website": "https://www.dreamworks.com/movies/shrek",
             }
         ],
         "count": 1,
     }
 
 
-async def test_list_profiles_only_public(client, profile, private_profile):
-    assert private_profile.public is False
+async def test_list_cards_only_public(client, card, private_card):
+    assert private_card.public is False
 
-    resp = await client.get("/profiles/")
+    resp = await client.get("/cards/")
 
     assert resp.status_code == 200
     assert resp.json() == {
@@ -67,7 +69,7 @@ async def test_list_profiles_only_public(client, profile, private_profile):
             {
                 "bio": "This is my swamp",
                 "company": "Farquaad Industries",
-                "created_at": profile.created_at.isoformat(timespec="milliseconds").replace(
+                "created_at": card.created_at.isoformat(timespec="milliseconds").replace(
                     "+00:00", "Z"
                 ),
                 "email": "shrek.donkey@twopalms.io",
@@ -76,21 +78,22 @@ async def test_list_profiles_only_public(client, profile, private_profile):
                 "name": "Shrek & Donkey",
                 "phone_fmt": "(304) 867-5309",
                 "phone_raw": "tel:+1-304-867-5309",
-                "picture": f"/{profile.picture.name}",
+                "picture": f"/{card.picture.name}",
                 "public": True,
                 "slug": "shrek-and-donkey",
-                "updated_at": profile.updated_at.isoformat(timespec="milliseconds").replace(
+                "updated_at": card.updated_at.isoformat(timespec="milliseconds").replace(
                     "+00:00", "Z"
                 ),
+                "website": "https://www.dreamworks.com/movies/shrek",
             }
         ],
         "count": 1,
     }
 
 
-async def test_list_profiles_get_private_public_as_user(client, user, profile, private_profile):
-    assert private_profile.public is False
-    resp = await client.get("/profiles/", user=user)
+async def test_list_cards_get_private_public_as_user(client, user, card, private_card):
+    assert private_card.public is False
+    resp = await client.get("/cards/", user=user)
 
     assert resp.status_code == 200
     data = resp.json()
@@ -99,21 +102,21 @@ async def test_list_profiles_get_private_public_as_user(client, user, profile, p
     assert sum([x["public"] for x in data["items"]]) == 1
 
 
-async def test_list_profiles_empty(client):
-    resp = await client.get("/profiles/")
+async def test_list_cards_empty(client):
+    resp = await client.get("/cards/")
 
     assert resp.status_code == 200
     assert resp.json() == {"items": [], "count": 0}
 
 
-async def test_create_profile_anonymous(client):
-    resp = await client.post("/profiles/")
+async def test_create_card_anonymous(client):
+    resp = await client.post("/cards/")
 
     assert resp.status_code == 401
     assert resp.json() == {"detail": "Unauthorized"}
 
 
-async def test_create_profile(client, user):
+async def test_create_card(client, user):
     data = {
         "company": "Strickland Propane",
         "name": "Hank Hill",
@@ -125,15 +128,15 @@ async def test_create_profile(client, user):
         "bio": "I sell propane and propane accessories",
     }
 
-    resp = await client.post("/profiles/", json=data, user=user)
+    resp = await client.post("/cards/", json=data, user=user)
     assert resp.status_code == 201
 
-    profile = await Profile.objects.aget(slug=resp.data["slug"])
+    card = await Card.objects.aget(slug=resp.data["slug"])
 
     assert resp.json() == {
         "bio": "I sell propane and propane accessories",
         "company": "Strickland Propane",
-        "created_at": profile.created_at.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+        "created_at": card.created_at.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
         "email": "hank.hill@twopalms.io",
         "job_title": "Assistant Manager",
         "location": "Arlen, TX",
@@ -143,52 +146,53 @@ async def test_create_profile(client, user):
         "picture": None,
         "public": False,
         "slug": "hank-hill",
-        "updated_at": profile.updated_at.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+        "updated_at": card.updated_at.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+        "website": "https://spipropane.com/",
     }
 
 
-async def test_delete_profile(client, user, profile: Profile):
-    assert profile.user == user
+async def test_delete_card(client, user, card: Card):
+    assert card.user == user
 
-    resp = await client.delete(f"/profiles/{profile.slug}/", user=user)
+    resp = await client.delete(f"/cards/{card.slug}/", user=user)
     assert resp.status_code == 204
 
-    await profile.arefresh_from_db()
+    await card.arefresh_from_db()
 
-    # make sure profile is only soft-deleted
-    assert profile.pk is not None
-    assert profile.deleted is True
+    # make sure card is only soft-deleted
+    assert card.pk is not None
+    assert card.deleted is True
 
-    # try to get the profile, make sure it 404s
-    resp = await client.get(f"/profiles/{profile.slug}/", user=user)
+    # try to get the card, make sure it 404s
+    resp = await client.get(f"/cards/{card.slug}/", user=user)
     assert resp.status_code == 404
 
 
-async def test_delete_other_user_profile(client, user, profile: Profile):
-    assert profile.user == user
+async def test_delete_other_user_card(client, user, card: Card):
+    assert card.user == user
     other_user = await User.objects.acreate_user(email="hacker@twopalms.io", password="pw")  # pyright: ignore
 
-    resp = await client.delete(f"/profiles/{profile.slug}/", user=other_user)
+    resp = await client.delete(f"/cards/{card.slug}/", user=other_user)
     assert resp.status_code == 404
 
-    await profile.arefresh_from_db()
+    await card.arefresh_from_db()
 
-    # make sure profile was not deleted
-    assert profile.deleted is False
+    # make sure card was not deleted
+    assert card.deleted is False
 
-    # try to get the profile, make sure it is still retrievablel
-    resp = await client.get(f"/profiles/{profile.slug}/", user=user)
+    # try to get the card, make sure it is still retrievablel
+    resp = await client.get(f"/cards/{card.slug}/", user=user)
     assert resp.status_code == 200
 
 
-async def test_delete_profile_anonymous(client, profile):
-    resp = await client.delete(f"/profiles/{profile.slug}/")
+async def test_delete_card_anonymous(client, card):
+    resp = await client.delete(f"/cards/{card.slug}/")
 
     assert resp.status_code == 401
     assert resp.json() == {"detail": "Unauthorized"}
 
 
-async def test_patch_profile(client, user, profile):
+async def test_patch_card(client, user, card):
     data = {
         "company": "new",
         "name": "new",
@@ -201,25 +205,26 @@ async def test_patch_profile(client, user, profile):
         "public": False,
     }
 
-    resp = await client.patch(f"/profiles/{profile.slug}/", json=data, user=user)
+    resp = await client.patch(f"/cards/{card.slug}/", json=data, user=user)
 
-    await profile.arefresh_from_db()
+    await card.arefresh_from_db()
 
     assert resp.status_code == 200
     assert resp.json() == {
         "bio": "new",
         "company": "new",
-        "created_at": profile.created_at.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+        "created_at": card.created_at.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
         "email": "new@twopalms.io",
         "job_title": "new",
         "location": "new",
         "name": "new",
         "phone_fmt": "(304) 867-5309",
         "phone_raw": "tel:+1-304-867-5309",
-        "picture": f"/{profile.picture.name}",
+        "picture": f"/{card.picture.name}",
         "public": False,
         "slug": "shrek-and-donkey",
-        "updated_at": profile.updated_at.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+        "updated_at": card.updated_at.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+        "website": "https://new.example.com/",
     }
 
 
@@ -231,97 +236,99 @@ async def test_patch_profile(client, user, profile):
         (None, "shrek-donkey"),
         ("2", "2"),
         ("slug with spaces", "slug-with-spaces"),
-        ("!", "profile"),  # make sure invalid URL chars are not allowed
+        ("!", "card"),  # make sure invalid URL chars are not allowed
     ),
 )
-async def test_patch_profile_slug(client, user, profile, value, expected):
+async def test_patch_card_slug(client, user, card, value, expected):
     data = {"slug": value}
-    resp = await client.patch(f"/profiles/{profile.slug}/", json=data, user=user)
+    resp = await client.patch(f"/cards/{card.slug}/", json=data, user=user)
 
     assert resp.status_code == 200
     assert resp.json()["slug"] == expected
 
 
-async def test_patch_clashing_profile_slug(client, user, profile):
+async def test_patch_clashing_card_slug(client, user, card):
     slug = "taken-slug"
 
     other_user = await User.objects.acreate_user(email="other@twopalms.io", password="pw")  # pyright: ignore
-    await Profile.objects.acreate(slug=slug, user=other_user)
+    await Card.objects.acreate(slug=slug, user=other_user)
 
     data = {"slug": slug}
-    resp = await client.patch(f"/profiles/{profile.slug}/", json=data, user=user)
+    resp = await client.patch(f"/cards/{card.slug}/", json=data, user=user)
 
     assert resp.status_code == 400
     assert resp.json() == {"detail": "Slug is already in use"}
 
 
-async def test_patch_profile_anonymous(client, profile):
-    resp = await client.patch(f"/profiles/{profile.slug}/")
+async def test_patch_card_anonymous(client, card):
+    resp = await client.patch(f"/cards/{card.slug}/")
 
     assert resp.status_code == 401
     assert resp.json() == {"detail": "Unauthorized"}
 
 
-async def test_upload_profile_picture(client, user, image_as_upload, profile):
-    # reset profile to have no picture
-    await sync_to_async(profile.picture.delete)()
+async def test_upload_card_picture(client, user, image_as_upload, card):
+    # reset card to have no picture
+    await sync_to_async(card.picture.delete)()
 
     files = {"file": image_as_upload}
 
-    resp = await client.put(f"/profiles/{profile.slug}/picture/", FILES=files, user=user)
+    resp = await client.put(f"/cards/{card.slug}/picture/", FILES=files, user=user)
 
-    await profile.arefresh_from_db()
+    await card.arefresh_from_db()
 
     assert resp.status_code == 201
-    assert resp.json() == {"url": f"/{profile.picture.name}"}
+    assert resp.json() == {"url": f"/{card.picture.name}"}
 
 
-async def test_upload_profile_picture_anonymous(client, image_as_upload, profile):
-    # reset profile to have no picture
-    await sync_to_async(profile.picture.delete)()
+async def test_upload_card_picture_anonymous(client, image_as_upload, card):
+    # reset card to have no picture
+    await sync_to_async(card.picture.delete)()
 
     files = {"file": image_as_upload}
 
-    resp = await client.put(f"/profiles/{profile.slug}/picture/", FILES=files)
+    resp = await client.put(f"/cards/{card.slug}/picture/", FILES=files)
 
     assert resp.status_code == 401
     assert resp.json() == {"detail": "Unauthorized"}
 
 
-async def test_delete_profile_picture(client, user, profile: Profile):
-    assert profile.user == user
-    assert profile.picture  # make sure profile has a picture initially
+async def test_delete_card_picture(client, user, card: Card):
+    assert card.user == user
+    assert card.picture  # make sure card has a picture initially
 
-    resp = await client.delete(f"/profiles/{profile.slug}/picture/", user=user)
+    resp = await client.delete(f"/cards/{card.slug}/picture/", user=user)
     assert resp.status_code == 204
 
-    await profile.arefresh_from_db()
+    await card.arefresh_from_db()
 
     # make sure picture is deleted
-    assert not profile.picture
+    assert not card.picture
 
 
-async def test_delete_profile_picture_anonymous(client, profile):
-    resp = await client.delete(f"/profiles/{profile.slug}/picture/")
+async def test_delete_card_picture_anonymous(client, card):
+    resp = await client.delete(f"/cards/{card.slug}/picture/")
 
     assert resp.status_code == 401
     assert resp.json() == {"detail": "Unauthorized"}
 
 
-async def test_delete_profile_picture_other_user(client, user, profile: Profile):
-    assert profile.user == user
+async def test_delete_card_picture_other_user(client, user, card: Card):
+    assert card.user == user
     other_user = await User.objects.acreate_user(email="hacker@twopalms.io", password="pw")  # pyright: ignore
 
-    resp = await client.delete(f"/profiles/{profile.slug}/picture/", user=other_user)
+    resp = await client.delete(f"/cards/{card.slug}/picture/", user=other_user)
     assert resp.status_code == 404
 
-    await profile.arefresh_from_db()
+    await card.arefresh_from_db()
 
     # make sure picture was not deleted
-    assert profile.picture
+    assert card.picture
 
 
-async def test_create_profile_quota(client, user, profile):
-    resp = await client.post("/profiles/", json={}, user=user)
+async def test_create_card_quota(client, user, card, settings):
+    settings.BIZZI_FREE_MAX_CARDS = 1
+
+    resp = await client.post("/cards/", json={}, user=user)
     assert resp.status_code == 403
-    assert resp.json() == {"detail": "Max profiles allowed: 1"}
+    assert resp.json() == {"detail": "Max cards allowed: 1"}

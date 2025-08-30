@@ -9,7 +9,7 @@ from phonenumber_field.modelfields import PhoneNumber
 
 from bizzi.testing import BizziTestAsyncClient
 from ebiz.api.routers import api
-from ebiz.models import Contact, Profile, ProfileLink
+from ebiz.models import Card, CardLink, Contact
 from users.models import User
 
 
@@ -52,8 +52,8 @@ def image_as_upload() -> Generator[UploadedFile]:
 
 
 @pytest_asyncio.fixture
-async def profile(user, image) -> Profile:
-    return await Profile.objects.acreate(
+async def card(user, image) -> Card:
+    return await Card.objects.acreate(
         user=user,
         slug="shrek-and-donkey",
         public=True,
@@ -69,29 +69,29 @@ async def profile(user, image) -> Profile:
 
 
 @pytest_asyncio.fixture
-async def profile_with_links(profile) -> Profile:
-    l1 = ProfileLink(
-        profile=profile,
+async def card_with_links(card) -> Card:
+    l1 = CardLink(
+        card=card,
         name="Wikipedia",
         url="https://en.wikipedia.org/wiki/Swamp",
         order=1,
     )
-    l2 = ProfileLink(
-        profile=profile,
+    l2 = CardLink(
+        card=card,
         name="Wikipedia (other)",
         url="https://en.wikipedia.org/wiki/Dragon",
         order=2,
     )
 
-    await ProfileLink.objects.abulk_create([l1, l2])
-    return profile
+    await CardLink.objects.abulk_create([l1, l2])
+    return card
 
 
 @pytest_asyncio.fixture
-async def private_profile(user) -> Profile:
-    return await Profile.objects.acreate(
+async def private_card(user) -> Card:
+    return await Card.objects.acreate(
         user=user,
-        slug="private-profile",
+        slug="private-card",
         public=False,
         bio="This is private",
         email="private@test.com",
@@ -104,11 +104,11 @@ async def private_profile(user) -> Profile:
 
 
 @pytest.fixture
-async def contact(profile, user):
-    assert profile.user == user
+async def contact(card, user):
+    assert card.user == user
 
     return await Contact.objects.acreate(
-        profile=profile,
+        card=card,
         name="Potential Customer",
         email="newguy@twopalms.io",
         phone="+13048675309",

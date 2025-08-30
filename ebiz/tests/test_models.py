@@ -1,5 +1,4 @@
-def test_profile_properties(profile):
-    assert profile.phone_fmt == "(304) 867-5309"
-    assert profile.phone_raw == "+13048675309"
-    assert str(profile) == f"Shrek & Donkey / Farquaad Industries [id: {profile.pk}]"
-
+def test_card_properties(card):
+    assert card.phone_fmt == "(304) 867-5309"
+    assert card.phone_raw == "+13048675309"
+    assert str(card) == f"Shrek & Donkey / Farquaad Industries [id: {card.pk}]"

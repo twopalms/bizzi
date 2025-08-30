@@ -40,6 +40,8 @@ pytest = "^8.4.1"
 pytest-xdist = "^3.8.0"
 coverage = "^7.10.4"
 httpie = "^3.2.4"
+ipython = "^9.5.0"
+ipdb = "^0.13.13"
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "bizzi.settings"

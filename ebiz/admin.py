@@ -1,17 +1,17 @@
 from django.contrib import admin
 
-from ebiz.models import Contact, Profile, ProfileLink
+from ebiz.models import Card, CardLink, Contact
 
 
-class ProfileLinkInline(admin.TabularInline):
-    model = ProfileLink
+class CardLinkInline(admin.TabularInline):
+    model = CardLink
     extra = 0
 
 
-@admin.register(Profile)
-class ProfileAdmin(admin.ModelAdmin):
+@admin.register(Card)
+class CardAdmin(admin.ModelAdmin):
     autocomplete_fields = ["user"]
-    inlines = [ProfileLinkInline]
+    inlines = [CardLinkInline]
     list_display = ["user", "name", "email", "phone"]
     list_select_related = True
     ordering = ["-created_at"]
@@ -20,8 +20,8 @@ class ProfileAdmin(admin.ModelAdmin):
 
 @admin.register(Contact)
 class ContactAdmin(admin.ModelAdmin):
-    autocomplete_fields = ["profile"]
-    list_display = ["profile", "name", "email", "phone"]
+    autocomplete_fields = ["card"]
+    list_display = ["card", "name", "email", "phone"]
     list_select_related = True
     ordering = ["-created_at"]
     search_fields = ["name", "email", "phone", "job_title", "company", "message"]

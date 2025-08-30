@@ -1,7 +1,6 @@
 from typing import Literal, Optional
 from uuid import UUID
 from allauth.headless.contrib.ninja.security import x_session_token_auth
-from asgiref.sync import sync_to_async
 from django.db.models import QuerySet
 from ninja import Field, FilterSchema, ModelSchema, Query, Router, Schema
 from ninja.pagination import paginate
@@ -9,8 +8,8 @@ from ninja.security import django_auth
 from ninja_extra.ordering import ordering, Ordering
 from pydantic_extra_types.phone_numbers import PhoneNumber
 
-from ebiz.api import profiles
-from ebiz.models import Contact, Profile
+from ebiz.api import cards
+from ebiz.models import Card, Contact
 from users.models import User
 
 
@@ -18,7 +17,7 @@ router = Router(tags=["Contacts"])
 
 
 class CreateContactSchema(ModelSchema):
-    profile__uuid: str
+    card__uuid: str
 
     class Meta:
         model = Contact
@@ -51,7 +50,7 @@ class ContactSchema(ModelSchema):
 
 
 class ContactFilterSchema(FilterSchema):
-    profile__uuid: Optional[str] = Field(None)
+    card__uuid: Optional[str] = Field(None)
 
     search: Optional[str] = Field(  # pyright: ignore
         None,
@@ -71,7 +70,7 @@ class Contact404Schema(Schema):
 
 
 def get_queryset(user: User) -> QuerySet[Contact]:
-    return Contact.objects.filter(profile__user=user)
+    return Contact.objects.filter(card__user=user)
 
 
 async def get_object(request, **kwargs):
@@ -85,11 +84,11 @@ async def get_object(request, **kwargs):
 
 @router.post("/", response={204: None})
 async def create_contact(request, contact: CreateContactSchema):
-    profile = await profiles.get_object(
-        request, Profile.objects.filter(public=True), uuid=contact.profile__uuid
+    card = await cards.get_object(
+        request, Card.objects.filter(public=True), uuid=contact.card__uuid
     )
-    properties = contact.dict(exclude=["profile__uuid"])
-    await Contact.objects.acreate(profile=profile, **properties)
+    properties = contact.dict(exclude=["card__uuid"])
+    await Contact.objects.acreate(card=card, **properties)
 
 
 @router.get("/", response={200: list[ContactSchema]}, auth=[django_auth, x_session_token_auth])

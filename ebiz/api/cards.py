@@ -14,23 +14,23 @@ from pydantic_extra_types.phone_numbers import PhoneNumber
 
 from bizzi.auth import AsyncSessionAuth
 from bizzi.files import convert_to_webp, get_file_size, get_mimetype
-from ebiz.models import Profile
+from ebiz.models import Card
 
 
 # TODO: move `await request.user` calls to middleware or base class somewhere
 
-router = Router(tags=["Profiles"])
+router = Router(tags=["Cards"])
 
 AUTH = [AsyncSessionAuth(), x_session_token_auth]
 
 
 # TODO: consider adding back links here as nested items
-class ProfileReadSchema(ModelSchema):
+class CardReadSchema(ModelSchema):
     phone_fmt: str | None
     phone_raw: PhoneNumber | None
 
     class Meta:
-        model = Profile
+        model = Card
         fields = [
             "created_at",
             "updated_at",
@@ -47,12 +47,12 @@ class ProfileReadSchema(ModelSchema):
         ]
 
 
-class ProfileWriteSchema(ModelSchema):
+class CardWriteSchema(ModelSchema):
     slug: Optional[str] = None
     phone: str | None = None
 
     class Meta:
-        model = Profile
+        model = Card
         fields = [
             "company",
             "name",
@@ -74,8 +74,8 @@ class PictureUploadResponse(Schema):
     url: AnyUrl | str
 
 
-class Profile404Schema(Schema):
-    detail: Literal["Profile not found"]
+class Card404Schema(Schema):
+    detail: Literal["Card not found"]
 
 
 class SlugExists400Schema(Schema):
@@ -90,15 +90,15 @@ class InvalidFileType400Schema(Schema):
     detail: Literal["Invalid file type. Only image files are allowed."]
 
 
-class TooManyProfiles403Schema(Schema):
-    detail: Literal[f"Max profiles allowed: {settings.BIZZI_FREE_MAX_PROFILES}"]
+class TooManyCards403Schema(Schema):
+    detail: Literal[f"Max cards allowed: {settings.BIZZI_FREE_MAX_CARDS}"]
 
 
-class ProfileFilterSchema(FilterSchema):
+class CardFilterSchema(FilterSchema):
     user__uuid: Optional[UUID4] = Field(None, alias="user_id")
 
 
-async def get_queryset(request) -> QuerySet[Profile]:
+async def get_queryset(request) -> QuerySet[Card]:
     user = await request.auser()
 
     q = Q()
@@ -110,74 +110,74 @@ async def get_queryset(request) -> QuerySet[Profile]:
         q |= Q(user=user)
 
     if q:
-        return Profile.objects.filter(q)
+        return Card.objects.filter(q)
 
-    return Profile.objects.none()
+    return Card.objects.none()
 
 
-async def get_object(request, queryset: QuerySet[Profile] | None = None, **kwargs):
+async def get_object(request, queryset: QuerySet[Card] | None = None, **kwargs):
     if queryset is None:
         queryset = await get_queryset(request)
 
     try:
         return await queryset.aget(**kwargs)
-    except Profile.DoesNotExist:
-        raise HttpError(404, "Profile not found")
+    except Card.DoesNotExist:
+        raise HttpError(404, "Card not found")
 
 
 async def check_slug(slug: str | None):
     exists = False
 
     if slug is not None:
-        exists = await Profile.objects.filter(slug=slug).aexists()
+        exists = await Card.objects.filter(slug=slug).aexists()
 
     if exists:
         raise HttpError(400, "Slug is already in use")
 
 
-@router.get("/{slug}/", response={200: ProfileReadSchema, 404: Profile404Schema})
-async def get_profile(request, slug: str):
+@router.get("/{slug}/", response={200: CardReadSchema, 404: Card404Schema})
+async def get_card(request, slug: str):
     return await get_object(request, slug=slug)
 
 
-@router.get("/", response=list[ProfileReadSchema])
+@router.get("/", response=list[CardReadSchema])
 @paginate
 @ordering(Ordering, ordering_fields=["created_at", "updated_at", "name"])
-async def list_profiles(request, filters: ProfileFilterSchema = Query(...), **kwargs):
-    profiles = await get_queryset(request)
-    profiles = filters.filter(profiles)
-    return profiles
+async def list_cards(request, filters: CardFilterSchema = Query(...), **kwargs):
+    cards = await get_queryset(request)
+    cards = filters.filter(cards)
+    return cards
 
 
-@router.post("/", response={201: ProfileReadSchema, 400: SlugExists400Schema}, auth=AUTH)
-async def create_profile(request, data: ProfileWriteSchema):
+@router.post("/", response={201: CardReadSchema, 400: SlugExists400Schema}, auth=AUTH)
+async def create_card(request, data: CardWriteSchema):
     await check_slug(data.slug)
     user = await request.auser()
 
-    num_profiles = await Profile.objects.filter(user=user).acount()
-    if num_profiles >= settings.BIZZI_FREE_MAX_PROFILES:
-        raise HttpError(403, f"Max profiles allowed: {settings.BIZZI_FREE_MAX_PROFILES}")
+    num_cards = await Card.objects.filter(user=user).acount()
+    if num_cards >= settings.BIZZI_FREE_MAX_CARDS:
+        raise HttpError(403, f"Max cards allowed: {settings.BIZZI_FREE_MAX_CARDS}")
 
-    return 201, await Profile.objects.acreate(user=user, **data.dict())
+    return 201, await Card.objects.acreate(user=user, **data.dict())
 
 
-@router.delete("/{slug}/", response={204: None, 404: Profile404Schema}, auth=AUTH)
-async def delete_profile(request, slug: str):
-    profile = await get_object(request, slug=slug)
-    await profile.adelete()
+@router.delete("/{slug}/", response={204: None, 404: Card404Schema}, auth=AUTH)
+async def delete_card(request, slug: str):
+    card = await get_object(request, slug=slug)
+    await card.adelete()
     return 204, None
 
 
-@router.patch("/{slug}/", response={200: ProfileReadSchema, 400: SlugExists400Schema}, auth=AUTH)
-async def patch_profile(request, slug: str, data: ProfileWriteSchema):
+@router.patch("/{slug}/", response={200: CardReadSchema, 400: SlugExists400Schema}, auth=AUTH)
+async def patch_card(request, slug: str, data: CardWriteSchema):
     await check_slug(data.slug)
-    profile = await get_object(request, slug=slug)
+    card = await get_object(request, slug=slug)
 
     for field, value in data.dict(exclude_unset=True).items():
-        setattr(profile, field, value)
+        setattr(card, field, value)
 
-    await profile.asave()
-    return profile
+    await card.asave()
+    return card
 
 
 @router.put(
@@ -189,7 +189,7 @@ async def patch_profile(request, slug: str, data: ProfileWriteSchema):
     },
     auth=AUTH,
 )
-async def upload_profile_picture(request, slug: str, file: File[UploadedFile]):
+async def upload_card_picture(request, slug: str, file: File[UploadedFile]):
     max_size = 10 * 1024 * 1024  # 10MB in bytes
     try:
         file_size = get_file_size(file, request)
@@ -209,14 +209,14 @@ async def upload_profile_picture(request, slug: str, file: File[UploadedFile]):
 
     webp_file = convert_to_webp(file)
 
-    profile = await get_object(request, slug=slug)
-    profile.picture = webp_file
-    await profile.asave()
+    card = await get_object(request, slug=slug)
+    card.picture = webp_file
+    await card.asave()
 
-    return 201, {"url": profile.picture}
+    return 201, {"url": card.picture}
 
 
 @router.delete("/{slug}/picture/", response={204: None}, auth=AUTH)
-async def delete_profile_picture(request, slug: str):
-    profile = await get_object(request, slug=slug)
-    await sync_to_async(profile.picture.delete)()
+async def delete_card_picture(request, slug: str):
+    card = await get_object(request, slug=slug)
+    await sync_to_async(card.picture.delete)()

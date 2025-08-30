@@ -1,12 +1,12 @@
 import pytest
 
-from ebiz.models import Contact, Profile
+from ebiz.models import Contact, Card
 from users.models import User
 
 
-async def test_create_contact(client, profile):
+async def test_create_contact(client, card):
     data = {
-        "profile__uuid": profile.uuid,
+        "card__uuid": card.uuid,
         "name": "Potential Customer",
         "email": "newguy@twopalms.io",
         "phone": "+13048675309",
@@ -22,7 +22,7 @@ async def test_create_contact(client, profile):
 
     assert await Contact.objects.acount() == 1
 
-    obj = await Contact.objects.select_related("profile").afirst()
+    obj = await Contact.objects.select_related("card").afirst()
 
     if obj is not None:
         assert obj.company == "Mega Lo Mart"
@@ -34,17 +34,17 @@ async def test_create_contact(client, profile):
         assert obj.message == "Hello, please read my message!"
         assert obj.name == "Potential Customer"
         assert str(obj.phone) == "+13048675309"
-        assert obj.profile == profile
+        assert obj.card == card
         assert obj.updated_at is not None
         assert obj.uuid is not None
 
 
-async def test_create_contact_private_profile(client, profile):
-    profile.public = False
-    await profile.asave()
+async def test_create_contact_private_card(client, card):
+    card.public = False
+    await card.asave()
 
     data = {
-        "profile__uuid": profile.uuid,
+        "card__uuid": card.uuid,
         "name": "Potential Customer",
         "email": "newguy@twopalms.io",
         "phone": "+13048675309",
@@ -59,8 +59,8 @@ async def test_create_contact_private_profile(client, profile):
     assert await Contact.objects.acount() == 0
 
 
-async def test_list_contacts(client, contact, profile, user):
-    resp = await client.get(f"/contacts/?profile__uuid={profile.uuid}", user=user)
+async def test_list_contacts(client, contact, card, user):
+    resp = await client.get(f"/contacts/?card__uuid={card.uuid}", user=user)
 
     assert resp.status_code == 200
     assert resp.json() == {
@@ -90,12 +90,10 @@ async def test_list_contacts_access(client, user):
     # create another user, and make sure that the fixture user cannot see their contacts!
     other_user = await User.objects.acreate_user(email="fiona@twopalms.io", password="pw")  # pyright: ignore
 
-    other_profile = await Profile.objects.acreate(
-        user=other_user, slug="princess-fiona", public=True
-    )
+    other_card = await Card.objects.acreate(user=other_user, slug="princess-fiona", public=True)
 
     await Contact.objects.acreate(
-        profile=other_profile,
+        card=other_card,
         name="Potential Customer",
         email="newguy@twopalms.io",
         phone="+13048675309",

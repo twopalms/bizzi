@@ -56,8 +56,40 @@ class ProfileLink(SoftDeleteObject, TimestampModel, UUIDModel):  # pyright: igno
     order = models.PositiveSmallIntegerField(default=0)
 
 
+class Card(SoftDeleteObject, TimestampModel, UUIDModel, PhoneFieldModelMixin):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="cards")
+    slug = AutoSlugField(populate_from="name", unique=True, editable=True)
+
+    public = models.BooleanField(default=False)
+
+    name = models.CharField(max_length=100, null=True, blank=True)
+    company = models.CharField(max_length=100, null=True, blank=True)
+    job_title = models.CharField(max_length=100, null=True, blank=True)
+    email = models.EmailField(max_length=100, null=True, blank=True)
+    website = models.URLField(max_length=500, null=True, blank=True)
+    picture = models.ImageField(null=True, blank=True, upload_to="card_pictures")
+    bio = models.TextField(max_length=1000, null=True, blank=True)
+
+    # TODO: add improved address/geography support
+    location = models.CharField(max_length=100, null=True, blank=True)
+
+    class Meta:  # pyright: ignore
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.name} / {self.company} [id: {self.pk}]"
+
+
+class CardLink(SoftDeleteObject, TimestampModel, UUIDModel):  # pyright: ignore
+    card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name="links")
+
+    name = models.CharField(max_length=100)
+    url = models.URLField(max_length=300)
+    order = models.PositiveSmallIntegerField(default=0)
+
+
 class Contact(SoftDeleteObject, TimestampModel, UUIDModel, PhoneFieldModelMixin):  # pyright: ignore
-    profile = models.ForeignKey(Profile, on_delete=models.CASCADE, related_name="contacts")
+    card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name="contacts")
 
     name = models.CharField(max_length=100)
     email = models.EmailField(max_length=100, null=True, blank=True)
