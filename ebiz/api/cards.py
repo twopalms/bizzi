@@ -33,6 +33,7 @@ class CardReadSchema(ModelSchema):
     class Meta:
         model = Card
         fields = [
+            "uuid",
             "created_at",
             "updated_at",
             "public",
@@ -97,6 +98,7 @@ class TooManyCards403Schema(Schema):
 
 class CardFilterSchema(FilterSchema):
     user__uuid: Optional[UUID4] = Field(None, alias="user_id")
+    slug: Optional[str] = Field(None, alias="slug")
 
 
 async def get_queryset(request) -> QuerySet[Card]:

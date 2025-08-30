@@ -23,6 +23,7 @@ async def test_retrieve_card(client, card):
         "public": True,
         "slug": "shrek-and-donkey",
         "updated_at": card.updated_at.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+        "uuid": str(card.uuid),
         "website": "https://www.dreamworks.com/movies/shrek",
     }
 
@@ -51,6 +52,7 @@ async def test_list_cards(client, card):
                 "updated_at": card.updated_at.isoformat(timespec="milliseconds").replace(
                     "+00:00", "Z"
                 ),
+                "uuid": str(card.uuid),
                 "website": "https://www.dreamworks.com/movies/shrek",
             }
         ],
@@ -84,6 +86,7 @@ async def test_list_cards_only_public(client, card, private_card):
                 "updated_at": card.updated_at.isoformat(timespec="milliseconds").replace(
                     "+00:00", "Z"
                 ),
+                "uuid": str(card.uuid),
                 "website": "https://www.dreamworks.com/movies/shrek",
             }
         ],
@@ -147,6 +150,7 @@ async def test_create_card(client, user):
         "public": False,
         "slug": "hank-hill",
         "updated_at": card.updated_at.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+        "uuid": str(card.uuid),
         "website": "https://spipropane.com/",
     }
 
@@ -224,6 +228,7 @@ async def test_patch_card(client, user, card):
         "public": False,
         "slug": "shrek-and-donkey",
         "updated_at": card.updated_at.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+        "uuid": str(card.uuid),
         "website": "https://new.example.com/",
     }
 

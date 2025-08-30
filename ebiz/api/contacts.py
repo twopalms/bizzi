@@ -31,7 +31,7 @@ class CreateContactSchema(ModelSchema):
         ]
 
 
-class ContactSchema(ModelSchema):
+class ReadContactSchema(ModelSchema):
     phone_fmt: Optional[str] = None
     phone_raw: Optional[PhoneNumber] = None
 
@@ -91,7 +91,7 @@ async def create_contact(request, contact: CreateContactSchema):
     await Contact.objects.acreate(card=card, **properties)
 
 
-@router.get("/", response={200: list[ContactSchema]}, auth=[django_auth, x_session_token_auth])
+@router.get("/", response={200: list[ReadContactSchema]}, auth=[django_auth, x_session_token_auth])
 @paginate
 @ordering(Ordering, ordering_fields=["created_at", "updated_at", "name"])
 async def list_contacts(request, filters: ContactFilterSchema = Query(...)):
@@ -102,8 +102,8 @@ async def list_contacts(request, filters: ContactFilterSchema = Query(...)):
 
 @router.get(
     "/{uuid}/",
-    response={200: ContactSchema, 404: Contact404Schema},
+    response={200: ReadContactSchema, 404: Contact404Schema},
     auth=[django_auth, x_session_token_auth],
 )
-async def get_contact(request, uuid: UUID, filters: ContactFilterSchema = Query(...)):
+async def get_contact(request, uuid: UUID):
     return await get_object(request, uuid=uuid)
