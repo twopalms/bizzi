@@ -68,8 +68,13 @@ class CardWriteSchema(ModelSchema):
 
     @field_validator("phone")
     @classmethod
-    def clean(cls, value: str) -> str:
-        return "".join(x for x in value if x.isnumeric() or x == "+")
+    def clean(cls, value: str | None) -> str | None:
+        if isinstance(value, str):
+            clean = "".join(x for x in value if x.isnumeric() or x == "+")
+            # assume US phone numbers if no country code supplied (find a better client-UX for this later)
+            if "+" not in clean:
+                clean = "+1" + clean
+            return clean
 
 
 class PictureUploadResponse(Schema):
@@ -128,14 +133,17 @@ async def get_object(request, queryset: QuerySet[Card] | None = None, **kwargs):
         raise HttpError(404, "Card not found")
 
 
-async def check_slug(slug: str | None):
+async def check_slug(slug: str | None, card: Card | None = None):
+    if card is not None and slug == card.slug:  # pyright: ignore
+        return None
+
     exists = False
 
     if slug is not None:
         exists = await Card.objects.filter(slug=slug).aexists()
 
     if exists:
-        raise HttpError(400, "Slug is already in use")
+        raise HttpError(400, "Public URL is already in use")
 
 
 @router.get("/{uuid}/", response={200: CardReadSchema, 404: Card404Schema})
@@ -173,8 +181,8 @@ async def delete_card(request, uuid: UUID):
 
 @router.patch("/{uuid}/", response={200: CardReadSchema, 400: SlugExists400Schema}, auth=AUTH)
 async def patch_card(request, uuid: UUID, data: CardWriteSchema):
-    await check_slug(data.slug)
     card = await get_object(request, uuid=uuid)
+    await check_slug(data.slug, card)
 
     for field, value in data.dict(exclude_unset=True).items():
         setattr(card, field, value)
