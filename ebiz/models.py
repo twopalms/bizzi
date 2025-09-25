@@ -77,6 +77,12 @@ class Card(SoftDeleteObject, TimestampModel, UUIDModel, PhoneFieldModelMixin):
     def __str__(self):
         return f"{self.name} / {self.company} [id: {self.pk}]"
 
+    async def adelete(self, *args, **kwargs):
+        ret = await super().adelete(*args, **kwargs)
+        self.slug = None
+        await self.asave()
+        return ret
+
 
 class CardLink(SoftDeleteObject, TimestampModel, UUIDModel):  # pyright: ignore
     card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name="links")

@@ -53,6 +53,8 @@ async def test_create_card_link_anonymous(client, card):
 
     resp = await client.post(f"/cards/{card.uuid}/links/", json=data)
 
+    breakpoint()
+
     assert resp.status_code == 401
     assert resp.json() == {"detail": "Unauthorized"}
 

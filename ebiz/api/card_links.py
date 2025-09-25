@@ -1,15 +1,14 @@
 from typing import Literal
 from uuid import UUID
 
-from allauth.headless.contrib.ninja.security import x_session_token_auth
 from django.conf import settings
 from django.db.models import Q, QuerySet
 from ninja import ModelSchema, Path as _Path, Router, Schema
 from ninja.errors import HttpError
 from ninja.pagination import paginate
-from ninja.security import django_auth
 from pydantic import UUID4
 
+from bizzi.auth import ALLOW_ANONYMOUS
 from ebiz.api import cards
 from ebiz.models import CardLink
 
@@ -17,8 +16,6 @@ from ebiz.models import CardLink
 Path = _Path(...)  # pyright: ignore
 
 router = Router(tags=["Card Links"])
-
-AUTH = [django_auth, x_session_token_auth]
 
 
 class CardLinkReadSchema(ModelSchema):
@@ -53,7 +50,7 @@ class CardMaxLinksError403Schema(Schema):
 
 
 async def get_queryset(request, card_uuid: UUID) -> QuerySet[CardLink]:
-    user = await request.auser()
+    user = request.auth
 
     q = Q()
 
@@ -78,7 +75,7 @@ async def get_object(request, card_uuid: UUID, link_uuid: UUID4):
         raise HttpError(404, "Card link not found")
 
 
-@router.get("/", response=list[CardLinkReadSchema])
+@router.get("/", response=list[CardLinkReadSchema], auth=ALLOW_ANONYMOUS)
 @paginate()
 async def list_card_links(request, card_uuid: UUID = Path):
     return await get_queryset(request, card_uuid=card_uuid)
@@ -91,7 +88,6 @@ async def list_card_links(request, card_uuid: UUID = Path):
         403: CardMaxLinksError403Schema,
         404: CardNotFound404Schema,
     },
-    auth=AUTH,
 )
 async def create_card_link(request, data: CardLinkWriteSchema, card_uuid: UUID = Path):
     card = await cards.get_object(request, uuid=card_uuid)
@@ -103,18 +99,14 @@ async def create_card_link(request, data: CardLinkWriteSchema, card_uuid: UUID =
     return 201, await CardLink.objects.acreate(card=card, **data.dict())
 
 
-@router.delete("/{link_uuid}/", response={204: None, 404: CardLinkNotFound404Schema}, auth=AUTH)
+@router.delete("/{link_uuid}/", response={204: None, 404: CardLinkNotFound404Schema})
 async def delete_card_link(request, card_uuid: UUID = Path, link_uuid: UUID4 = Path):
     card_link = await get_object(request, card_uuid, link_uuid)
     await card_link.adelete()
     return 204, None
 
 
-@router.patch(
-    "/{link_uuid}/",
-    response={200: CardLinkReadSchema, 404: CardLinkNotFound404Schema},
-    auth=AUTH,
-)
+@router.patch("/{link_uuid}/", response={200: CardLinkReadSchema, 404: CardLinkNotFound404Schema})
 async def patch_card_link(
     request, data: CardLinkPatchSchema, card_uuid: UUID = Path, link_uuid: UUID4 = Path
 ):

@@ -1,45 +1,61 @@
 from typing import Any, Optional
 
-from django.conf import settings
+from allauth.headless.contrib.ninja.security import XSessionTokenAuth
 from django.http import HttpRequest
 
-from ninja.security.apikey import APIKeyCookie
+from ninja.security.session import SessionAuth
 
 
-class AsyncSessionAuth(APIKeyCookie):
-    "Reusing Django session authentication"
+class AsyncSessionAuth(SessionAuth):
+    def __init__(
+        self,
+        *args,
+        allow_anonymous: bool = False,
+        is_staff: bool = False,
+        is_superuser: bool = False,
+        **kwargs,
+    ):
+        if sum([allow_anonymous, is_staff, is_superuser]) > 1:
+            raise ValueError("May only set one of 'allow_anonymous', 'is_staff', or 'is_superuser'")
 
-    param_name: str = settings.SESSION_COOKIE_NAME
+        super().__init__(*args, **kwargs)
+
+        self.allow_anonymous = allow_anonymous
+        self.is_staff = is_staff
+        self.is_superuser = is_superuser
+
+    async def __call__(self, request: HttpRequest) -> Optional[Any]:
+        if request.user:
+            return request.user
+
+        key = self._get_key(request)
+        return await self.authenticate(request, key)
 
     async def authenticate(self, request: HttpRequest, key: Optional[str]) -> Optional[Any]:
+        breakpoint()
         user = await request.auser()
-        if user.is_authenticated:
+
+        if self.allow_anonymous:
+            return user
+
+        elif not user.is_authenticated:
+            return None
+
+        if self.is_staff and user.is_staff:  # pyright: ignore
+            return user
+
+        if self.is_superuser and user.is_superuser:  # pyright: ignore
             return user
 
         return None
 
 
-class AsyncSessionAuthSuperUser(APIKeyCookie):
-    "Reusing Django session authentication & verify that the user is a super user"
+class AsyncXSessionTokenAuth(XSessionTokenAuth):
+    # TODO: figure this our for CORS purposes once deployed
 
-    param_name: str = settings.SESSION_COOKIE_NAME
-
-    async def authenticate(self, request: HttpRequest, key: Optional[str]) -> Optional[Any]:
-        user = await request.auser()
-        is_superuser = getattr(user, "is_superuser", None)
-        if user.is_authenticated and is_superuser:
-            return user
-
-        return None
+    async def authenticate(self, request, *args, **kwargs):
+        raise NotImplementedError("Please implement session token auth")
 
 
-class AsyncSessionAuthIsStaff(AsyncSessionAuthSuperUser):
-    async def authenticate(self, request: HttpRequest, key: Optional[str]) -> Optional[Any]:
-        user = await request.auser()
-        result = super().authenticate(request, key)
-        if result is not None:
-            return result
-        if user.is_authenticated and getattr(user, "is_staff", None):
-            return user
-
-        return None
+REQUIRE_ACCOUNT = [AsyncSessionAuth(allow_anonymous=False), AsyncXSessionTokenAuth()]
+ALLOW_ANONYMOUS = [AsyncSessionAuth(allow_anonymous=True), AsyncXSessionTokenAuth()]

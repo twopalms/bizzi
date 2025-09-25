@@ -1,7 +1,6 @@
 from typing import Literal, Optional
 from uuid import UUID
 
-from allauth.headless.contrib.ninja.security import x_session_token_auth
 from asgiref.sync import sync_to_async
 from django.conf import settings
 from django.db.models import Q, QuerySet
@@ -13,22 +12,25 @@ from ninja_extra.ordering import ordering, Ordering
 from pydantic import AnyUrl, UUID4, field_validator
 from pydantic_extra_types.phone_numbers import PhoneNumber
 
-from bizzi.auth import AsyncSessionAuth
+from bizzi.auth import REQUIRE_ACCOUNT, ALLOW_ANONYMOUS
 from bizzi.files import convert_to_webp, get_file_size, get_mimetype
-from ebiz.models import Card
+from ebiz.models import Card, CardLink
 
-
-# TODO: move `await request.user` calls to middleware or base class somewhere
 
 router = Router(tags=["Cards"])
 
-AUTH = [AsyncSessionAuth(), x_session_token_auth]
+
+class CardLinkSchema(ModelSchema):
+    class Meta:
+        model = CardLink
+        fields = ["name", "url"]
 
 
 # TODO: consider adding back links here as nested items
 class CardReadSchema(ModelSchema):
     phone_fmt: str | None
     phone_raw: PhoneNumber | None
+    links: Optional[list[CardLinkSchema]] = []
 
     class Meta:
         model = Card
@@ -52,6 +54,7 @@ class CardReadSchema(ModelSchema):
 class CardWriteSchema(ModelSchema):
     slug: Optional[str] = None
     phone: str | None = None
+    links: Optional[list[CardLinkSchema]] = None
 
     class Meta:
         model = Card
@@ -106,19 +109,20 @@ class CardFilterSchema(FilterSchema):
     slug: Optional[str] = Field(None, alias="slug")
 
 
-async def get_queryset(request) -> QuerySet[Card]:
-    user = await request.auser()
+async def get_queryset(request, public: bool = False) -> QuerySet[Card]:
+    user = request.auth
 
     q = Q()
 
-    if request.method.lower() == "get":
+    # TODO: make this a query param
+    if public:
         q &= Q(public=True)
 
     if user.is_authenticated:
         q |= Q(user=user)
 
     if q:
-        return Card.objects.filter(q)
+        return Card.objects.filter(q).prefetch_related("links")
 
     return Card.objects.none()
 
@@ -146,12 +150,12 @@ async def check_slug(slug: str | None, card: Card | None = None):
         raise HttpError(400, "Public URL is already in use")
 
 
-@router.get("/{uuid}/", response={200: CardReadSchema, 404: Card404Schema})
+@router.get("/{uuid}/", response={200: CardReadSchema, 404: Card404Schema}, auth=ALLOW_ANONYMOUS)
 async def get_card(request, uuid: UUID):
     return await get_object(request, uuid=uuid)
 
 
-@router.get("/", response=list[CardReadSchema])
+@router.get("/", response=list[CardReadSchema], auth=ALLOW_ANONYMOUS)
 @paginate
 @ordering(Ordering, ordering_fields=["created_at", "updated_at", "name"])
 async def list_cards(request, filters: CardFilterSchema = Query(...), **kwargs):
@@ -160,26 +164,31 @@ async def list_cards(request, filters: CardFilterSchema = Query(...), **kwargs):
     return cards
 
 
-@router.post("/", response={201: CardReadSchema, 400: SlugExists400Schema}, auth=AUTH)
+@router.post("/", response={201: CardReadSchema, 400: SlugExists400Schema})
 async def create_card(request, data: CardWriteSchema):
     await check_slug(data.slug)
-    user = await request.auser()
 
-    num_cards = await Card.objects.filter(user=user).acount()
+    num_cards = await Card.objects.filter(user=request.auth).acount()
     if num_cards >= settings.BIZZI_FREE_MAX_CARDS:
         raise HttpError(403, f"Max cards allowed: {settings.BIZZI_FREE_MAX_CARDS}")
 
-    return 201, await Card.objects.acreate(user=user, **data.dict())
+    dd = data.dict(exclude_unset=True)
+
+    # TODO: implement nested link creation
+    links = dd.pop("links", [])
+
+    card = await Card.objects.acreate(user=user, **dd)
+    return 201, await get_object(request, pk=card.pk)
 
 
-@router.delete("/{uuid}/", response={204: None, 404: Card404Schema}, auth=AUTH)
+@router.delete("/{uuid}/", response={204: None, 404: Card404Schema})
 async def delete_card(request, uuid: UUID):
     card = await get_object(request, uuid=uuid)
     await card.adelete()
     return 204, None
 
 
-@router.patch("/{uuid}/", response={200: CardReadSchema, 400: SlugExists400Schema}, auth=AUTH)
+@router.patch("/{uuid}/", response={200: CardReadSchema, 400: SlugExists400Schema})
 async def patch_card(request, uuid: UUID, data: CardWriteSchema):
     card = await get_object(request, uuid=uuid)
     await check_slug(data.slug, card)
@@ -198,7 +207,7 @@ async def patch_card(request, uuid: UUID, data: CardWriteSchema):
         400: InvalidFileType400Schema,
         413: FileTooLarge413Schema,
     },
-    auth=AUTH,
+    auth=REQUIRE_ACCOUNT,
 )
 async def upload_card_picture(request, uuid: UUID, file: File[UploadedFile]):
     max_size = 10 * 1024 * 1024  # 10MB in bytes
@@ -227,7 +236,7 @@ async def upload_card_picture(request, uuid: UUID, file: File[UploadedFile]):
     return 201, {"url": card.picture}
 
 
-@router.delete("/{uuid}/picture/", response={204: None}, auth=AUTH)
+@router.delete("/{uuid}/picture/", response={204: None})
 async def delete_card_picture(request, uuid: UUID):
     card = await get_object(request, uuid=uuid)
     await sync_to_async(card.picture.delete)()
