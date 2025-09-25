@@ -26,7 +26,6 @@ class CardLinkSchema(ModelSchema):
         fields = ["name", "url"]
 
 
-# TODO: consider adding back links here as nested items
 class CardReadSchema(ModelSchema):
     phone_fmt: str | None
     phone_raw: PhoneNumber | None
@@ -106,25 +105,23 @@ class TooManyCards403Schema(Schema):
 
 class CardFilterSchema(FilterSchema):
     user__uuid: Optional[UUID4] = Field(None, alias="user_id")
-    slug: Optional[str] = Field(None, alias="slug")
+    slug: Optional[str] = None
+    public: Optional[bool] = None
 
 
-async def get_queryset(request, public: bool = False) -> QuerySet[Card]:
+async def get_queryset(request) -> QuerySet[Card]:
     user = request.auth
 
-    q = Q()
+    if request.method == "GET":
+        if user.is_authenticated:
+            q = Q(user=user) | Q(public=True)
+        else:
+            q = Q(public=True)
 
-    # TODO: make this a query param
-    if public:
-        q &= Q(public=True)
+    else:
+        q = Q(user=user)
 
-    if user.is_authenticated:
-        q |= Q(user=user)
-
-    if q:
-        return Card.objects.filter(q).prefetch_related("links")
-
-    return Card.objects.none()
+    return Card.objects.filter(q).prefetch_related("links")
 
 
 async def get_object(request, queryset: QuerySet[Card] | None = None, **kwargs):
@@ -150,6 +147,16 @@ async def check_slug(slug: str | None, card: Card | None = None):
         raise HttpError(400, "Public URL is already in use")
 
 
+async def create_links(card: Card, links: list[dict]):
+    to_create = []
+
+    for i, link in enumerate(links):
+        link_obj = CardLink(order=i, card=card, **link)
+        to_create.append(link_obj)
+
+    await CardLink.objects.abulk_create(to_create)
+
+
 @router.get("/{uuid}/", response={200: CardReadSchema, 404: Card404Schema}, auth=ALLOW_ANONYMOUS)
 async def get_card(request, uuid: UUID):
     return await get_object(request, uuid=uuid)
@@ -173,11 +180,11 @@ async def create_card(request, data: CardWriteSchema):
         raise HttpError(403, f"Max cards allowed: {settings.BIZZI_FREE_MAX_CARDS}")
 
     dd = data.dict(exclude_unset=True)
-
-    # TODO: implement nested link creation
     links = dd.pop("links", [])
 
-    card = await Card.objects.acreate(user=user, **dd)
+    card = await Card.objects.acreate(user=request.auth, **dd)
+    await create_links(card, links)
+
     return 201, await get_object(request, pk=card.pk)
 
 
@@ -193,11 +200,19 @@ async def patch_card(request, uuid: UUID, data: CardWriteSchema):
     card = await get_object(request, uuid=uuid)
     await check_slug(data.slug, card)
 
-    for field, value in data.dict(exclude_unset=True).items():
+    dd = data.dict(exclude_unset=True)
+    links = dd.pop("links", None)
+
+    for field, value in dd.items():
         setattr(card, field, value)
 
     await card.asave()
-    return card
+
+    if links is not None:
+        await card.links.all().adelete()  # pyright: ignore
+        await create_links(card, links)
+
+    return await get_object(request, pk=card.pk)
 
 
 @router.put(

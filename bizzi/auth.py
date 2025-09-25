@@ -5,6 +5,8 @@ from django.http import HttpRequest
 
 from ninja.security.session import SessionAuth
 
+from users.models import User
+
 
 class AsyncSessionAuth(SessionAuth):
     def __init__(
@@ -25,14 +27,13 @@ class AsyncSessionAuth(SessionAuth):
         self.is_superuser = is_superuser
 
     async def __call__(self, request: HttpRequest) -> Optional[Any]:
-        if request.user:
+        if isinstance(request.user, User):
             return request.user
 
         key = self._get_key(request)
         return await self.authenticate(request, key)
 
     async def authenticate(self, request: HttpRequest, key: Optional[str]) -> Optional[Any]:
-        breakpoint()
         user = await request.auser()
 
         if self.allow_anonymous:

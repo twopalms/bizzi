@@ -8,6 +8,7 @@ from ninja.security import django_auth
 from ninja_extra.ordering import ordering, Ordering
 from pydantic_extra_types.phone_numbers import PhoneNumber
 
+from bizzi.auth import ALLOW_ANONYMOUS
 from ebiz.api import cards
 from ebiz.models import Card, Contact
 from users.models import User
@@ -74,7 +75,7 @@ def get_queryset(user: User) -> QuerySet[Contact]:
 
 
 async def get_object(request, **kwargs):
-    contacts = get_queryset(await request.auser())
+    contacts = get_queryset(request.auth)
 
     try:
         return await contacts.aget(**kwargs)
@@ -82,7 +83,7 @@ async def get_object(request, **kwargs):
         return 404, Contact404Schema(error="Contact not found")
 
 
-@router.post("/", response={204: None})
+@router.post("/", response={204: None}, auth=ALLOW_ANONYMOUS)
 async def create_contact(request, contact: CreateContactSchema):
     card = await cards.get_object(
         request, Card.objects.filter(public=True), uuid=contact.card__uuid
@@ -91,19 +92,15 @@ async def create_contact(request, contact: CreateContactSchema):
     await Contact.objects.acreate(card=card, **properties)
 
 
-@router.get("/", response={200: list[ReadContactSchema]}, auth=[django_auth, x_session_token_auth])
+@router.get("/", response={200: list[ReadContactSchema]})
 @paginate
 @ordering(Ordering, ordering_fields=["created_at", "updated_at", "name"])
 async def list_contacts(request, filters: ContactFilterSchema = Query(...)):
-    contacts = get_queryset(await request.auser())
+    contacts = get_queryset(request.auth)
     contacts = filters.filter(contacts)
     return contacts
 
 
-@router.get(
-    "/{uuid}/",
-    response={200: ReadContactSchema, 404: Contact404Schema},
-    auth=[django_auth, x_session_token_auth],
-)
+@router.get("/{uuid}/", response={200: ReadContactSchema, 404: Contact404Schema})
 async def get_contact(request, uuid: UUID):
     return await get_object(request, uuid=uuid)

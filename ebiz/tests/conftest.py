@@ -2,6 +2,7 @@ from importlib import resources
 from typing import Generator
 
 from ninja import UploadedFile
+from ninja.testing import TestAsyncClient
 import pytest
 import pytest_asyncio
 from django.core.files.images import ImageFile

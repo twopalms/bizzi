@@ -15,6 +15,7 @@ async def test_retrieve_card(client, card):
         "created_at": card.created_at.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
         "email": "shrek.donkey@twopalms.io",
         "job_title": "Swamp Ogre",
+        "links": [],
         "location": None,
         "name": "Shrek & Donkey",
         "phone_fmt": "(304) 867-5309",
@@ -42,6 +43,7 @@ async def test_list_cards(client, card):
                 ),
                 "email": "shrek.donkey@twopalms.io",
                 "job_title": "Swamp Ogre",
+                "links": [],
                 "location": None,
                 "name": "Shrek & Donkey",
                 "phone_fmt": "(304) 867-5309",
@@ -76,6 +78,7 @@ async def test_list_cards_only_public(client, card, private_card):
                 ),
                 "email": "shrek.donkey@twopalms.io",
                 "job_title": "Swamp Ogre",
+                "links": [],
                 "location": None,
                 "name": "Shrek & Donkey",
                 "phone_fmt": "(304) 867-5309",
@@ -129,6 +132,10 @@ async def test_create_card(client, user):
         "location": "Arlen, TX",
         "website": "https://spipropane.com/",
         "bio": "I sell propane and propane accessories",
+        "links": [
+            {"name": "First Link", "url": "https://example.com"},
+            {"name": "Second Link", "url": "https://example.com"},
+        ],
     }
 
     resp = await client.post("/cards/", json=data, user=user)
@@ -142,6 +149,10 @@ async def test_create_card(client, user):
         "created_at": card.created_at.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
         "email": "hank.hill@twopalms.io",
         "job_title": "Assistant Manager",
+        "links": [
+            {"name": "First Link", "url": "https://example.com"},
+            {"name": "Second Link", "url": "https://example.com"},
+        ],
         "location": "Arlen, TX",
         "name": "Hank Hill",
         "phone_fmt": "(304) 867-5309",
@@ -207,6 +218,10 @@ async def test_patch_card(client, user, card):
         "website": "https://new.example.com/",
         "bio": "new",
         "public": False,
+        "links": [
+            {"name": "First Link", "url": "https://example.com"},
+            {"name": "Second Link", "url": "https://example.com"},
+        ],
     }
 
     resp = await client.patch(f"/cards/{card.uuid}/", json=data, user=user)
@@ -220,6 +235,10 @@ async def test_patch_card(client, user, card):
         "created_at": card.created_at.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
         "email": "new@twopalms.io",
         "job_title": "new",
+        "links": [
+            {"name": "First Link", "url": "https://example.com"},
+            {"name": "Second Link", "url": "https://example.com"},
+        ],
         "location": "new",
         "name": "new",
         "phone_fmt": "(304) 867-5309",
@@ -262,7 +281,7 @@ async def test_patch_clashing_card_slug(client, user, card):
     resp = await client.patch(f"/cards/{card.uuid}/", json=data, user=user)
 
     assert resp.status_code == 400
-    assert resp.json() == {"detail": "Slug is already in use"}
+    assert resp.json() == {"detail": "Public URL is already in use"}
 
 
 async def test_patch_card_anonymous(client, card):
