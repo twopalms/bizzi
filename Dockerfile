@@ -13,4 +13,4 @@ RUN poetry install --only main
 
 EXPOSE 8000
 
-ENTRYPOINT ["poetry", "run", "uvicorn", "bizzi.asgi:application", "--host", "0.0.0.0", "--port", "8000"]
+ENTRYPOINT ["poetry", "run", "uvicorn", "bizzi.asgi:application", "--host", "0.0.0.0", "--port", "8000", "--lifespan", "off"]

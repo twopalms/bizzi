@@ -78,8 +78,14 @@ class Card(SoftDeleteObject, TimestampModel, UUIDModel, PhoneFieldModelMixin):
         return f"{self.name} / {self.company} [id: {self.pk}]"
 
     async def adelete(self, *args, **kwargs):
+        """
+        Prevent deleted cards from keeping slugs after deletion. We cannot
+        easily set slugs to null, but setting them back to the UUID should
+        suffice. They will not be discoverable via the API either way, but
+        this allows new cards to use slugs from deleted cards.
+        """
         ret = await super().adelete(*args, **kwargs)
-        self.slug = None
+        self.slug = self.uuid
         await self.asave()
         return ret
 

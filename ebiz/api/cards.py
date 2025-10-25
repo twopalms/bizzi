@@ -9,7 +9,7 @@ from ninja.errors import HttpError
 from ninja.pagination import paginate
 from ninja.params import Query
 from ninja_extra.ordering import ordering, Ordering
-from pydantic import AnyUrl, UUID4, field_validator
+from pydantic import AnyUrl, UUID4
 from pydantic_extra_types.phone_numbers import PhoneNumber
 
 from bizzi.auth import REQUIRE_ACCOUNT, ALLOW_ANONYMOUS
@@ -27,8 +27,7 @@ class CardLinkSchema(ModelSchema):
 
 
 class CardReadSchema(ModelSchema):
-    phone_fmt: str | None
-    phone_raw: PhoneNumber | None
+    phone: str | None = Field(None, alias="phone_raw")
     links: Optional[list[CardLinkSchema]] = []
 
     class Meta:
@@ -52,7 +51,7 @@ class CardReadSchema(ModelSchema):
 
 class CardWriteSchema(ModelSchema):
     slug: Optional[str] = None
-    phone: str | None = None
+    phone: Optional[PhoneNumber] = None
     links: Optional[list[CardLinkSchema]] = None
 
     class Meta:
@@ -67,16 +66,6 @@ class CardWriteSchema(ModelSchema):
             "website",
             "bio",
         ]
-
-    @field_validator("phone")
-    @classmethod
-    def clean(cls, value: str | None) -> str | None:
-        if isinstance(value, str):
-            clean = "".join(x for x in value if x.isnumeric() or x == "+")
-            # assume US phone numbers if no country code supplied (find a better client-UX for this later)
-            if "+" not in clean:
-                clean = "+1" + clean
-            return clean
 
 
 class PictureUploadResponse(Schema):
@@ -107,6 +96,12 @@ class CardFilterSchema(FilterSchema):
     user__uuid: Optional[UUID4] = Field(None, alias="user_id")
     slug: Optional[str] = None
     public: Optional[bool] = None
+
+    # TODO: potentially cover more fields with search
+    search: Optional[str] = Field(  # pyright: ignore
+        None,
+        q=["name__icontains", "job_title__icontains", "company__icontains", "location__icontains"],
+    )
 
 
 async def get_queryset(request) -> QuerySet[Card]:
@@ -164,7 +159,10 @@ async def get_card(request, uuid: UUID):
 
 @router.get("/", response=list[CardReadSchema], auth=ALLOW_ANONYMOUS)
 @paginate
-@ordering(Ordering, ordering_fields=["created_at", "updated_at", "name"])
+@ordering(
+    Ordering,
+    ordering_fields=["created_at", "updated_at", "name", "job_title", "company", "location"],
+)
 async def list_cards(request, filters: CardFilterSchema = Query(...), **kwargs):
     cards = await get_queryset(request)
     cards = filters.filter(cards)
