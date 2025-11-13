@@ -75,8 +75,7 @@ async def test_list_contacts(client, contact, card, user):
                 "job_title": "Propane Purchaser",
                 "message": "Hello, please read my message!",
                 "name": "Potential Customer",
-                "phone_fmt": "(304) 867-5309",
-                "phone_raw": "tel:+1-304-867-5309",
+                "phone": "+13048675309",
                 "updated_at": contact.updated_at.isoformat(timespec="milliseconds").replace(
                     "+00:00", "Z"
                 ),
@@ -117,8 +116,7 @@ async def test_retrieve_contact(client, contact, user):
         "job_title": "Propane Purchaser",
         "message": "Hello, please read my message!",
         "name": "Potential Customer",
-        "phone_fmt": "(304) 867-5309",
-        "phone_raw": "tel:+1-304-867-5309",
+        "phone": "+13048675309",
         "updated_at": contact.updated_at.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
         "uuid": str(resp.data["uuid"]),
     }

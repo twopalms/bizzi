@@ -1,12 +1,9 @@
 from typing import Literal, Optional
 from uuid import UUID
-from allauth.headless.contrib.ninja.security import x_session_token_auth
 from django.db.models import QuerySet
 from ninja import Field, FilterSchema, ModelSchema, Query, Router, Schema
 from ninja.pagination import paginate
-from ninja.security import django_auth
 from ninja_extra.ordering import ordering, Ordering
-from pydantic_extra_types.phone_numbers import PhoneNumber
 
 from bizzi.auth import ALLOW_ANONYMOUS
 from ebiz.api import cards
@@ -33,21 +30,24 @@ class CreateContactSchema(ModelSchema):
 
 
 class ReadContactSchema(ModelSchema):
-    phone_fmt: Optional[str] = None
-    phone_raw: Optional[PhoneNumber] = None
-
     class Meta:
         model = Contact
         fields = [
             "uuid",
             "name",
             "email",
+            "phone",
             "job_title",
             "company",
             "message",
             "created_at",
             "updated_at",
         ]
+
+    @staticmethod
+    def resolve_phone(obj) -> str | None:
+        if obj.phone:
+            return str(obj.phone)
 
 
 class ContactFilterSchema(FilterSchema):
@@ -94,8 +94,12 @@ async def create_contact(request, contact: CreateContactSchema):
 
 @router.get("/", response={200: list[ReadContactSchema]})
 @paginate
-@ordering(Ordering, ordering_fields=["created_at", "updated_at", "name"])
+@ordering(
+    Ordering,
+    ordering_fields=["created_at", "updated_at", "name", "email", "job_title", "company", "phone"],
+)
 async def list_contacts(request, filters: ContactFilterSchema = Query(...)):
+    # TODO: store creation method (ie, form, manual, etc)
     contacts = get_queryset(request.auth)
     contacts = filters.filter(contacts)
     return contacts

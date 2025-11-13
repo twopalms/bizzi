@@ -13,16 +13,6 @@ class PhoneFieldModelMixin(models.Model):
     class Meta:
         abstract = True
 
-    @property
-    def phone_fmt(self) -> str | None:
-        if self.phone:
-            return self.phone.as_national
-
-    @property
-    def phone_raw(self) -> str | None:
-        if self.phone:
-            return str(self.phone)
-
 
 class Profile(SoftDeleteObject, TimestampModel, UUIDModel, PhoneFieldModelMixin):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="profiles")

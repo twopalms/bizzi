@@ -27,7 +27,6 @@ class CardLinkSchema(ModelSchema):
 
 
 class CardReadSchema(ModelSchema):
-    phone: str | None = Field(None, alias="phone_raw")
     links: Optional[list[CardLinkSchema]] = []
 
     class Meta:
@@ -40,6 +39,7 @@ class CardReadSchema(ModelSchema):
             "company",
             "name",
             "job_title",
+            "phone",
             "email",
             "picture",
             "location",
@@ -47,6 +47,11 @@ class CardReadSchema(ModelSchema):
             "website",
             "slug",
         ]
+
+    @staticmethod
+    def resolve_phone(obj) -> str | None:
+        if obj.phone:
+            return str(obj.phone)
 
 
 class CardWriteSchema(ModelSchema):
@@ -163,7 +168,15 @@ async def get_card(request, uuid: UUID):
 @paginate
 @ordering(
     Ordering,
-    ordering_fields=["created_at", "updated_at", "name", "job_title", "company", "location"],
+    ordering_fields=[
+        "created_at",
+        "updated_at",
+        "name",
+        "job_title",
+        "company",
+        "location",
+        "phone",
+    ],
 )
 async def list_cards(request, filters: CardFilterSchema = Query(...), **kwargs):
     cards = await get_queryset(request)
