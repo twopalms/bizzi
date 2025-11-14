@@ -1,5 +1,3 @@
-from uuid import uuid4
-
 from autoslug import AutoSlugField
 from django.db import models
 from phonenumber_field.modelfields import PhoneNumberField
@@ -18,7 +16,7 @@ class PhoneFieldModelMixin(models.Model):
 
 class Card(SoftDeleteObject, TimestampModel, UUIDModel, PhoneFieldModelMixin):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="cards")
-    slug = AutoSlugField(populate_from="name", unique=True, editable=True, default=uuid4)
+    slug = AutoSlugField(populate_from="name", unique=True, editable=True, null=True)
 
     public = models.BooleanField(default=False)
 
