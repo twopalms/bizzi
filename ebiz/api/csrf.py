@@ -1,4 +1,4 @@
-from django.http import JsonResponse
+from django.http import HttpResponse
 from django.views.decorators.csrf import ensure_csrf_cookie
 from ninja import Router
 
@@ -10,4 +10,4 @@ router = Router(tags=["CSRF"])
 @router.get("/csrf", auth=ALLOW_ANONYMOUS)
 @ensure_csrf_cookie
 def get_csrf_token(request):
-    return JsonResponse({"details": "CSRF cookie set"})
+    return HttpResponse()
