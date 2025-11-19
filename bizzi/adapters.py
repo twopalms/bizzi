@@ -2,6 +2,7 @@ from allauth.account import app_settings as account_settings
 from allauth.account.models import EmailAddress
 from allauth.account.utils import user_display, user_username
 from allauth.headless.adapter import DefaultHeadlessAdapter
+from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 
 
 class BizziHeadlessAdapter(DefaultHeadlessAdapter):
@@ -33,3 +34,46 @@ class BizziHeadlessAdapter(DefaultHeadlessAdapter):
         )
 
         return UserDc(**kwargs)
+
+
+class BizziSocialAccountAdapter(DefaultSocialAccountAdapter):
+    def pre_social_login(self, request, sociallogin):
+        """
+        Link an account that was previously signed in with user/password to a social login.
+
+        The email account must be verified.
+        """
+        # TODO:
+        # - gracefully handle unverified accounts
+        # - or just ignore verification for now: https://stackoverflow.com/a/48252103/31908052
+
+        # social account already exists, so this is just a login
+        if sociallogin.is_existing:
+            return
+
+        # some social logins don't have an email address
+        if not sociallogin.email_addresses:
+            return
+
+        # find the first verified email that we get from this sociallogin
+        verified_email = None
+        for email in sociallogin.email_addresses:
+            if email.verified:
+                verified_email = email
+                break
+
+        # no verified emails found, nothing more to do
+        if not verified_email:
+            return
+
+        # check if given email address already exists as a verified email on
+        # an existing user's account
+        try:
+            existing_email = EmailAddress.objects.get(
+                email__iexact=verified_email.email, verified=True
+            )
+        except EmailAddress.DoesNotExist:
+            return
+
+        # if it does, connect this new social login to the existing user
+        sociallogin.connect(request, existing_email.user)

@@ -236,7 +236,8 @@ HEADLESS_FRONTEND_URLS = {
     "socialaccount_login_error": f"{FRONTEND_URL}login?error={{error}}",
 }
 
-LOGIN_REDIRECT_URL = env.str("LOGIN_REDIRECT_URL", "https://bizzi.page")
+LOGIN_REDIRECT_URL = env.str("LOGIN_REDIRECT_URL")
+SOCIALACCOUNT_ADAPTER = "bizzi.adapters.BizziSocialAccountAdapter"
 SOCIALACCOUNT_PROVIDERS = {
     "google": {
         "SCOPE": [
