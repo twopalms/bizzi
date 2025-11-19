@@ -226,24 +226,23 @@ HEADLESS_ADAPTER = "bizzi.adapters.BizziHeadlessAdapter"
 #     "account_signup": "https://app.project.org/account/signup",
 #     # Fallback in case the state containing the `next` URL is lost and the handshake
 #     # with the third-party provider fails.
-#     "socialaccount_login_error": "https://app.project.org/account/provider/callback",
+#     "socialaccount_login_error": f"{FRONTEND_URL}/cards",
 # }
 
-# HEADLESS_FRONTEND_URLS = {
-#     "account_confirm_email": f"{FRONTEND_URL}account/verify-email/{{key}}",
-#     "account_reset_password_from_key": f"{FRONTEND_URL}account/password/reset/key/{{key}}",
-#     "account_signup": f"{FRONTEND_URL}account/signup",
-# }
+HEADLESS_FRONTEND_URLS = {
+    # "account_confirm_email": f"{FRONTEND_URL}account/verify-email/{{key}}",
+    # "account_reset_password_from_key": f"{FRONTEND_URL}account/password/reset/key/{{key}}",
+    "account_signup": f"{FRONTEND_URL}signup",
+    "socialaccount_login_error": f"{FRONTEND_URL}login?error={{error}}",
+}
 
 LOGIN_REDIRECT_URL = env.str("LOGIN_REDIRECT_URL", "https://bizzi.page")
 SOCIALACCOUNT_PROVIDERS = {
     "google": {
-        "EMAIL_AUTHENTICATION": True,
-        "APP": {
-            "client_id": env.str("GOOGLE_OAUTH_CLIENT_ID", None),
-            "secret": env.str("GOOGLE_OAUTH_CLIENT_SECRET", None),
-            "key": "",
-        },
+        "SCOPE": [
+            "profile",
+            "email",
+        ],
     }
 }
 
