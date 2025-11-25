@@ -1,4 +1,5 @@
 from autoslug import AutoSlugField
+from colorfield.fields import ColorField
 from django.db import models
 from phonenumber_field.modelfields import PhoneNumberField
 from softdelete.models import SoftDeleteObject
@@ -27,9 +28,8 @@ class Card(SoftDeleteObject, TimestampModel, UUIDModel, PhoneFieldModelMixin):
     website = models.URLField(max_length=500, null=True, blank=True)
     picture = models.ImageField(null=True, blank=True, upload_to="card_pictures")
     bio = models.TextField(max_length=1000, null=True, blank=True)
-
-    # TODO: add improved address/geography support
     location = models.CharField(max_length=100, null=True, blank=True)
+    color = ColorField(default="#aaaaaa")
 
     class Meta:  # pyright: ignore
         ordering = ["-created_at"]

@@ -46,6 +46,7 @@ class CardReadSchema(ModelSchema):
             "bio",
             "website",
             "slug",
+            "color",
         ]
 
     @staticmethod
@@ -70,6 +71,7 @@ class CardWriteSchema(ModelSchema):
             "location",
             "website",
             "bio",
+            "color",
         ]
 
 

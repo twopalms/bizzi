@@ -11,6 +11,7 @@ async def test_retrieve_card(client, card):
     assert resp.status_code == 200
     assert resp.json() == {
         "bio": "This is my swamp",
+        "color": "#aaaaaa",
         "company": "Farquaad Industries",
         "created_at": card.created_at.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
         "email": "shrek.donkey@twopalms.io",
@@ -36,6 +37,7 @@ async def test_list_cards(client, card):
         "items": [
             {
                 "bio": "This is my swamp",
+                "color": "#aaaaaa",
                 "company": "Farquaad Industries",
                 "created_at": card.created_at.isoformat(timespec="milliseconds").replace(
                     "+00:00", "Z"
@@ -70,6 +72,7 @@ async def test_list_cards_only_public(client, card, private_card):
         "items": [
             {
                 "bio": "This is my swamp",
+                "color": "#aaaaaa",
                 "company": "Farquaad Industries",
                 "created_at": card.created_at.isoformat(timespec="milliseconds").replace(
                     "+00:00", "Z"
@@ -122,6 +125,7 @@ async def test_create_card_anonymous(client):
 async def test_create_card(client, user):
     data = {
         "company": "Strickland Propane",
+        "color": "#aaaaaa",
         "name": "Hank Hill",
         "job_title": "Assistant Manager",
         "email": "hank.hill@twopalms.io",
@@ -142,6 +146,7 @@ async def test_create_card(client, user):
 
     assert resp.json() == {
         "bio": "I sell propane and propane accessories",
+        "color": "#aaaaaa",
         "company": "Strickland Propane",
         "created_at": card.created_at.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
         "email": "hank.hill@twopalms.io",
@@ -205,6 +210,7 @@ async def test_delete_card_anonymous(client, card):
 
 async def test_patch_card(client, user, card):
     data = {
+        "color": "#000000",
         "company": "new",
         "name": "new",
         "job_title": "new",
@@ -227,6 +233,7 @@ async def test_patch_card(client, user, card):
     assert resp.status_code == 200
     assert resp.json() == {
         "bio": "new",
+        "color": "#000000",
         "company": "new",
         "created_at": card.created_at.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
         "email": "new@twopalms.io",
