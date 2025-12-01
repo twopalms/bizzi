@@ -42,6 +42,7 @@ class CardReadSchema(ModelSchema):
             "phone",
             "email",
             "picture",
+            "picture_cropped",
             "location",
             "bio",
             "website",
@@ -230,16 +231,7 @@ async def patch_card(request, uuid: UUID, data: CardWriteSchema):
     return await get_object(request, pk=card.pk)
 
 
-@router.put(
-    "/{UUID:uuid}/picture/",
-    response={
-        201: PictureUploadResponse,
-        400: InvalidFileType400Schema,
-        413: FileTooLarge413Schema,
-    },
-    auth=REQUIRE_ACCOUNT,
-)
-async def upload_card_picture(request, uuid: UUID, file: File[UploadedFile]):
+async def _handle_picture_upload(request, card: Card, file: File[UploadedFile], field: str):
     max_size = 10 * 1024 * 1024  # 10MB in bytes
     try:
         file_size = get_file_size(file, request)
@@ -258,15 +250,46 @@ async def upload_card_picture(request, uuid: UUID, file: File[UploadedFile]):
         raise HttpError(400, "Invalid file type. Only image files are allowed.")
 
     webp_file = convert_to_webp(file)
-
-    card = await get_object(request, uuid=uuid)
-    card.picture = webp_file
+    setattr(card, field, webp_file)
     await card.asave()
 
     return 201, {"url": card.picture}
+
+
+@router.put(
+    "/{UUID:uuid}/picture/",
+    response={
+        201: PictureUploadResponse,
+        400: InvalidFileType400Schema,
+        413: FileTooLarge413Schema,
+    },
+    auth=REQUIRE_ACCOUNT,
+)
+async def upload_card_picture(request, uuid: UUID, file: File[UploadedFile]):
+    field = "picture"
+    card = await get_object(request, uuid=uuid)
+    await _handle_picture_upload(request, card, file, field)
+    return 201, {"url": field}
+
+
+@router.put(
+    "/{UUID:uuid}/picture-cropped/",
+    response={
+        201: PictureUploadResponse,
+        400: InvalidFileType400Schema,
+        413: FileTooLarge413Schema,
+    },
+    auth=REQUIRE_ACCOUNT,
+)
+async def upload_cropped_card_picture(request, uuid: UUID, file: File[UploadedFile]):
+    field = "picture_cropped"
+    card = await get_object(request, uuid=uuid)
+    await _handle_picture_upload(request, card, file, field)
+    return 201, {"url": field}
 
 
 @router.delete("/{UUID:uuid}/picture/", response={204: None})
 async def delete_card_picture(request, uuid: UUID):
     card = await get_object(request, uuid=uuid)
     await sync_to_async(card.picture.delete)()
+    await sync_to_async(card.picture_cropped.delete)()

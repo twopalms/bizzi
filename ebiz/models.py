@@ -27,6 +27,7 @@ class Card(SoftDeleteObject, TimestampModel, UUIDModel, PhoneFieldModelMixin):
     email = models.EmailField(max_length=100, null=True, blank=True)
     website = models.URLField(max_length=500, null=True, blank=True)
     picture = models.ImageField(null=True, blank=True, upload_to="card_pictures")
+    picture_cropped = models.ImageField(null=True, blank=True, upload_to="card_pictures/cropped")
     bio = models.TextField(max_length=1000, null=True, blank=True)
     location = models.CharField(max_length=100, null=True, blank=True)
     color = ColorField(default="#aaaaaa")
