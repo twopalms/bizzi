@@ -2,7 +2,6 @@ from importlib import resources
 from typing import Generator
 
 from ninja import UploadedFile
-from ninja.testing import TestAsyncClient
 import pytest
 import pytest_asyncio
 from django.core.files.images import ImageFile
@@ -34,6 +33,8 @@ async def user() -> User:
 
 @pytest.fixture(scope="session")
 def image() -> Generator[ImageFile]:
+    # @pytest.fixture
+    # def image() -> Generator[ImageFile]:
     shrek_img = resources.files("ebiz.tests.fixtures").joinpath("shrek.webp")
     f = shrek_img.open("rb")
 
@@ -66,6 +67,7 @@ async def card(user, image) -> Card:
         phone=PhoneNumber.from_string("+13048675309"),
         website="https://www.dreamworks.com/movies/shrek",
         picture=image,
+        picture_cropped=image,
     )
 
 

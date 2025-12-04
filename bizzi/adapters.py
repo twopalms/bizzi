@@ -1,3 +1,6 @@
+from datetime import datetime
+from dataclasses import make_dataclass
+
 from allauth.account import app_settings as account_settings
 from allauth.account.models import EmailAddress
 from allauth.account.utils import user_display, user_username
@@ -6,6 +9,10 @@ from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 
 
 class BizziHeadlessAdapter(DefaultHeadlessAdapter):
+    def get_user_dataclass(self):
+        dc = super().get_user_dataclass()
+        return make_dataclass("User", fields=[("created_at", datetime)], bases=(dc,))
+
     def user_as_dataclass(self, user):
         UserDc = self.get_user_dataclass()
         kwargs = {}
@@ -30,6 +37,7 @@ class BizziHeadlessAdapter(DefaultHeadlessAdapter):
                 "email": email if email else None,
                 "display": user_display(user),
                 "has_usable_password": user.has_usable_password(),
+                "created_at": user.created_at,
             }
         )
 

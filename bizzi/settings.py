@@ -212,6 +212,13 @@ ACCOUNT_LOGIN_METHODS = ["email"]
 ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
 ACCOUNT_USER_MODEL_USERNAME_FIELD = None
 
+
+def user_display(user):
+    return user.name if user.name else user.email
+
+
+ACCOUNT_USER_DISPLAY = user_display
+
 HEADLESS_ONLY = True
 HEADLESS_SERVE_SPECIFICATION = env.bool("HEADLESS_SERVE_SPECIFICATION", False)
 HEADLESS_ADAPTER = "bizzi.adapters.BizziHeadlessAdapter"

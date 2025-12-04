@@ -21,6 +21,7 @@ async def test_retrieve_card(client, card):
         "name": "Shrek & Donkey",
         "phone": "+13048675309",
         "picture": f"/{card.picture.name}",
+        "picture_cropped": f"/{card.picture_cropped.name}",
         "public": True,
         "slug": "shrek-and-donkey",
         "updated_at": card.updated_at.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
@@ -49,6 +50,7 @@ async def test_list_cards(client, card):
                 "name": "Shrek & Donkey",
                 "phone": "+13048675309",
                 "picture": f"/{card.picture.name}",
+                "picture_cropped": f"/{card.picture_cropped.name}",
                 "public": True,
                 "slug": "shrek-and-donkey",
                 "updated_at": card.updated_at.isoformat(timespec="milliseconds").replace(
@@ -84,6 +86,7 @@ async def test_list_cards_only_public(client, card, private_card):
                 "name": "Shrek & Donkey",
                 "phone": "+13048675309",
                 "picture": f"/{card.picture.name}",
+                "picture_cropped": f"/{card.picture_cropped.name}",
                 "public": True,
                 "slug": "shrek-and-donkey",
                 "updated_at": card.updated_at.isoformat(timespec="milliseconds").replace(
@@ -159,6 +162,7 @@ async def test_create_card(client, user):
         "name": "Hank Hill",
         "phone": "+13048675309",
         "picture": None,
+        "picture_cropped": None,
         "public": False,
         "slug": "hank-hill",
         "updated_at": card.updated_at.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
@@ -246,6 +250,7 @@ async def test_patch_card(client, user, card):
         "name": "new",
         "phone": "+13048675309",
         "picture": f"/{card.picture.name}",
+        "picture_cropped": f"/{card.picture_cropped.name}",
         "public": False,
         "slug": "shrek-and-donkey",
         "updated_at": card.updated_at.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
@@ -314,6 +319,32 @@ async def test_upload_card_picture_anonymous(client, image_as_upload, card):
     files = {"file": image_as_upload}
 
     resp = await client.put(f"/cards/{card.uuid}/picture/", FILES=files)
+
+    assert resp.status_code == 401
+    assert resp.json() == {"detail": "Unauthorized"}
+
+
+async def test_upload_card_picture_cropped(client, user, image_as_upload, card):
+    # reset card to have no picture
+    await sync_to_async(card.picture.delete)()
+
+    files = {"file": image_as_upload}
+
+    resp = await client.put(f"/cards/{card.uuid}/picture-cropped/", FILES=files, user=user)
+
+    await card.arefresh_from_db()
+
+    assert resp.status_code == 201
+    assert resp.json() == {"url": f"/{card.picture_cropped.name}"}
+
+
+async def test_upload_card_picture_cropped_anonymous(client, image_as_upload, card):
+    # reset card to have no picture
+    await sync_to_async(card.picture.delete)()
+
+    files = {"file": image_as_upload}
+
+    resp = await client.put(f"/cards/{card.uuid}/picture-cropped/", FILES=files)
 
     assert resp.status_code == 401
     assert resp.json() == {"detail": "Unauthorized"}

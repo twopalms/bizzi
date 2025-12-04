@@ -253,7 +253,7 @@ async def _handle_picture_upload(request, card: Card, file: File[UploadedFile], 
     setattr(card, field, webp_file)
     await card.asave()
 
-    return 201, {"url": card.picture}
+    return card
 
 
 @router.put(
@@ -268,8 +268,8 @@ async def _handle_picture_upload(request, card: Card, file: File[UploadedFile], 
 async def upload_card_picture(request, uuid: UUID, file: File[UploadedFile]):
     field = "picture"
     card = await get_object(request, uuid=uuid)
-    await _handle_picture_upload(request, card, file, field)
-    return 201, {"url": field}
+    card = await _handle_picture_upload(request, card, file, field)
+    return 201, {"url": card.picture}
 
 
 @router.put(
@@ -284,8 +284,8 @@ async def upload_card_picture(request, uuid: UUID, file: File[UploadedFile]):
 async def upload_cropped_card_picture(request, uuid: UUID, file: File[UploadedFile]):
     field = "picture_cropped"
     card = await get_object(request, uuid=uuid)
-    await _handle_picture_upload(request, card, file, field)
-    return 201, {"url": field}
+    card = await _handle_picture_upload(request, card, file, field)
+    return 201, {"url": card.picture_cropped}
 
 
 @router.delete("/{UUID:uuid}/picture/", response={204: None})
