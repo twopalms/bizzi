@@ -18,8 +18,10 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import include, path
 from ebiz.api.routers import api
+from bizzi.google import login_by_token
 
 urlpatterns = [
+    path("accounts/google/login/token-v2/", login_by_token, name="google_login_by_token_v2"),
     path("accounts/", include("allauth.urls")),
     path("auth/", include("allauth.headless.urls")),
     path("admin/", admin.site.urls),
